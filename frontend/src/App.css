@@ -225,6 +225,8 @@ footer { text-align: center; font-size: 10px; letter-spacing: 1px; color: var(--
 .toy-copy p { font-size:13px; }
 .pet-companion { position:fixed; bottom:10px; left:8px; width:250px; z-index:40; pointer-events:none; }
 .pet-frame { width:250px; height:330px; border:0; display:block; pointer-events:auto; }
+/* Tablet keeps the existing right-side cat clear of the navigation launcher. */
+@media(min-width:701px) and (max-width:900px) { .pet-companion { bottom:72px; } }
 .pet-toggle { pointer-events:auto; background:#fffdf5ef; color:#8b78a7; border:1px solid #a99ab844; font-size:11px; box-shadow:0 5px 25px #302c4f15; }
 .pet-error { font-size:11px; background:#fffdf5; padding:8px; color:#8b78a7; }
 .pet-hidden { display:none; }

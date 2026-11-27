@@ -1,5 +1,6 @@
 import { nightPeriod } from './pet-clock';
 import { createWidget } from 'l2d-widget';
+import { catRuntime } from './pet-runtime';
 import './pet-interactions.css';
 const tell = petStatus => parent.postMessage({ petStatus }, location.origin);
 const loading = document.getElementById('loading');
@@ -8,8 +9,13 @@ bubble.className = 'cat-bubble'; bubble.setAttribute('role','status'); bubble.se
 const panel = document.createElement('div'); panel.className = 'cat-controls';
 const toggle = document.createElement('button'); toggle.className = 'cat-menu-toggle'; toggle.textContent = '互动 ♡'; toggle.setAttribute('aria-expanded','false');
 const menu = document.createElement('div'); menu.className = 'cat-menu'; menu.hidden = true; menu.id='cat-interactions'; toggle.setAttribute('aria-controls',menu.id);
+const credit=document.createElement('a');credit.className='cat-credit';credit.href='./models/twin-cats/NOTICE.html';credit.target='_blank';credit.rel='noopener';credit.textContent='模型版权 · Live2D';menu.append(credit);
 panel.append(menu,toggle); document.body.append(bubble,panel);
-let widget, ready = false, disposed = false, sleeping = false, lastAction = 0, hideBubble, idle;
+let widget, runtime, ready = false, disposed = false, sleeping = false, lastAction = 0, hideBubble;
+let desired = new URLSearchParams(location.search).get('theme') === 'dark' ? 'tororo' : 'hijiki';
+let current, switching = false, settleLoad, timeout, fadeTimer;
+document.documentElement.dataset.theme = desired === 'tororo' ? 'dark' : 'light';
+const modelPath = name => new URL(`./models/twin-cats/${name}/model.json`, location.href).href;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const pick = items => items[Math.floor(Math.random()*items.length)];
 function say(text) {
@@ -43,7 +49,7 @@ function interact(action) {
 let sleepButton, clockTimer, currentNight;
 function setSleep(value) {
   sleeping=value;
-  if(ready)widget.l2d.getCanvas().style.opacity=sleeping?'.45':'1';
+  syncActivity();
   sleepButton.textContent=sleeping?'☀ 叫醒小猫':'☾ 休息一下';
 }
 function syncClock() {
@@ -52,7 +58,7 @@ function syncClock() {
   currentNight=period;
   const awake=period && sessionStorage.getItem('mowu-cat-awake')===period;
   setSleep(!!period&&!awake);
-  if(ready)say(sleeping?'晚上啦，猫猫先睡了。点我就能叫醒喵～':'喵，我来陪你啦！');
+  // Clock sleep remains the original 6/18-hour rule; appearance comes from App.
 }
 
 for (const [action,label] of [['pet','♡ 摸摸头'],['feed','魚 喂小鱼'],['play','✧ 逗猫玩'],['mood','☁ 今日心情'],['search','⌕ 帮我搜索'],['sleep','☾ 休息一下']]) {
@@ -60,26 +66,110 @@ for (const [action,label] of [['pet','♡ 摸摸头'],['feed','魚 喂小鱼'],[
 }
 toggle.addEventListener('click',()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){menu.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}});
-function fail() { if(ready||disposed)return; clearTimeout(timeout);loading.textContent='模型暂时未加载，请收起后重新唤醒。';tell('error'); }
-const timeout=setTimeout(fail,25000);
+function syncActivity() {
+  if (!ready || !runtime || disposed) return;
+  runtime.look();
+  runtime.resting(sleeping);
+  widget.l2d.getCanvas().style.opacity = sleeping ? '.6' : '1';
+  if (document.hidden || sleeping || reduce.matches || switching) runtime.pause();
+  else runtime.resume();
+  document.body.dataset.paused = String(document.hidden || sleeping || reduce.matches || switching);
+}
+function fail() {
+  if (disposed) return;
+  ready = false; runtime?.pause(); clearTimeout(timeout);
+  widget?.l2d.getCanvas().style.setProperty('opacity','0');
+  loading.hidden = false; loading.textContent = '模型暂时未加载，请收起后重新唤醒。';
+  document.body.dataset.status = 'error'; tell('error');
+  settleLoad?.(false); settleLoad = null;
+}
+function bindCanvas() {
+  const canvas = widget.l2d.getCanvas();
+  canvas.style.transition = reduce.matches ? 'none' : 'opacity .22s';
+  canvas.style.touchAction = 'pan-y';
+  canvas.setAttribute('role','button'); canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label','看板猫：点击互动，睡眠时点击唤醒');
+  let down;
+  canvas.addEventListener('pointerdown',event=>{down={x:event.clientX,y:event.clientY,id:event.pointerId};},{passive:true});
+  canvas.addEventListener('pointercancel',()=>{down=null;});
+  canvas.addEventListener('pointerup',event=>{
+    const start=down; down=null;
+    if(event.button!==0 || !start || start.id!==event.pointerId || Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)return;
+    const box=canvas.getBoundingClientRect(),x=(event.clientX-box.left)/box.width,y=(event.clientY-box.top)/box.height;
+    if(x<.17||x>.83||y<.18||y>.94)return;
+    interact(sleeping?'sleep':y<.52?'pet':'body');
+  });
+  canvas.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();interact(sleeping?'sleep':'pet');}});
+  canvas.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='mouse'||!ready||switching||sleeping||document.hidden||reduce.matches)return;
+    const box=canvas.getBoundingClientRect();runtime.look(((event.clientX-box.left)/box.width-.5)*.44,(.5-(event.clientY-box.top)/box.height)*.32);
+  },{passive:true});
+  canvas.addEventListener('pointerleave',()=>runtime?.look());
+}
+function loaded() {
+  if (disposed) return;
+  try {
+    runtime = catRuntime(widget.l2d); ready = true; clearTimeout(timeout);
+    loading.hidden = true; document.body.dataset.model = current;
+    document.body.dataset.status = 'ready';
+    // Cubism schedules its next frame after emitting 'loaded'. Pause afterwards.
+    queueMicrotask(syncActivity);
+    settleLoad?.(true); settleLoad = null;
+    tell('ready');
+    if (!switching && desired !== current) void changeModel();
+  } catch { fail(); }
+}
+function waitForModel() {
+  clearTimeout(timeout); timeout = setTimeout(fail,20000);
+  return new Promise(resolve=>{settleLoad=resolve;});
+}
+async function changeModel() {
+  if(disposed || switching || !ready || desired===current || document.hidden)return;
+  switching=true;
+  try {
+    while(!disposed && ready && desired!==current && !document.hidden){
+      runtime.pause(); runtime.look();
+      widget.l2d.getCanvas().style.opacity='0';
+      bubble.hidden=true; clearTimeout(hideBubble);
+      await new Promise(resolve=>{fadeTimer=setTimeout(resolve,reduce.matches?0:220);});
+      if(disposed)return;
+      current=desired; ready=false; runtime=null; tell('loading');
+      loading.hidden=false; loading.textContent='昼夜交班中…';document.body.dataset.status='loading';
+      const completed=waitForModel();
+      // Reuse the same L2D instance/canvas: no duplicate iframe or event binding.
+      widget.l2d.load({path:modelPath(current),volume:0,logLevel:'error'}).catch(fail);
+      if(!await completed)break;
+    }
+  } finally {switching=false;syncActivity();}
+}
+function receive(event) {
+  if(event.origin!==location.origin||event.source!==parent||!['light','dark'].includes(event.data?.petTheme))return;
+  desired=event.data.petTheme==='dark'?'tororo':'hijiki';
+  document.documentElement.dataset.theme=event.data.petTheme;
+  void changeModel();
+}
+function visibility() {
+  bubble.hidden=true; clearTimeout(hideBubble);
+  if(!document.hidden)syncClock();
+  syncActivity(); void changeModel();
+}
+window.addEventListener('message',receive);
+document.addEventListener('visibilitychange',visibility);
+reduce.addEventListener('change',syncActivity);
+current=desired;
+waitForModel();
 try {
   widget=createWidget({
-    model:{path:'https://raw.githubusercontent.com/hacxy/live2d-models/main/models/cat-black/model.json',volume:0,tips:false},
-    size:{width:Math.min(230,innerWidth),height:Math.min(270,innerHeight-44)},position:'bottom-left',primaryColor:'rgba(107,143,113,.94)',transitionType:'fade',transitionDuration:300,
+    model:{path:modelPath(current),volume:0,tips:false,logLevel:'error'},
+    size:{width:Math.min(230,innerWidth),height:Math.min(270,innerHeight-44)},position:'bottom-left',primaryColor:'rgba(107,143,113,.94)',transitionType:'fade',transitionDuration:220,
     menus:{items:[]},
   });
-  widget.l2d.on('loaded',()=>{
-    if(disposed)return; ready=true; clearTimeout(timeout); loading.remove();tell('ready');
-    const canvas=widget.l2d.getCanvas();canvas.style.transition='opacity .2s';
-    canvas.addEventListener('pointerup',event=>{
-      if(event.button!==0)return; const box=canvas.getBoundingClientRect();const x=(event.clientX-box.left)/box.width,y=(event.clientY-box.top)/box.height;
-      // This model has no named hit areas: use the visible central silhouette.
-      if(x<.17||x>.83||y<.18||y>.94)return;
-      interact(sleeping?'sleep':y<.52?'pet':'body');
-    });
-    syncClock(); clockTimer=setInterval(syncClock,15000); document.addEventListener('visibilitychange',syncClock);
-    idle=setInterval(()=>{if(document.hidden||sleeping||!menu.hidden||Date.now()-lastAction<20000)return;motion();say(pick(['伸个懒腰～你也活动一下肩膀吧。','我在呢，慢慢看，不着急。','记得喝口水，猫猫提醒！']));},45000);
-  });
-  widget.l2d.on('error',fail);
+  bindCanvas(); widget.l2d.on('loaded',loaded); widget.l2d.on('error',fail);
 } catch {fail();}
-window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(timeout);clearTimeout(hideBubble);clearInterval(idle);clearInterval(clockTimer);document.removeEventListener('visibilitychange',syncClock);widget?.destroy().catch(()=>{});},{once:true});
+syncClock(); clockTimer=setInterval(()=>{if(!document.hidden)syncClock();},15000);
+tell('listening');
+window.addEventListener('pagehide',()=>{
+  disposed=true;runtime?.pause();clearTimeout(timeout);clearTimeout(fadeTimer);clearTimeout(hideBubble);clearInterval(clockTimer);
+  document.removeEventListener('visibilitychange',visibility);window.removeEventListener('message',receive);reduce.removeEventListener('change',syncActivity);
+  widget?.destroy().catch(()=>{});
+},{once:true});

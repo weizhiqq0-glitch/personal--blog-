@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const { randomBytes } = require('node:crypto');
 const { Pool } = require('pg');
 const { Miniflare, Response, convertV4MiniflareOptions } = require('miniflare');
@@ -20,9 +21,11 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
   const messages = new Map();
   let registration = 0;
   async function makeWorker(databaseConfigured = true) {
+    const modulesRoot = path.join(__dirname, '../.wrangler/build');
+    const modules = [{ type: 'ESModule', path: path.join(modulesRoot, 'worker.js'), contents: await fs.readFile(path.join(modulesRoot, 'worker.js'), 'utf8') }];
+    for (const file of (await fs.readdir(modulesRoot)).filter(file => file.endsWith('.wasm'))) modules.push({ type: 'CompiledWasm', path: path.join(modulesRoot, file), contents: await fs.readFile(path.join(modulesRoot, file)) });
     const options = convertV4MiniflareOptions({
-      modules: true,
-      scriptPath: path.join(__dirname, '../.wrangler/build/worker.js'),
+      modules, modulesRoot,
       compatibilityDate: '2026-11-01',
       compatibilityFlags: ['nodejs_compat'],
       bindings: {
@@ -46,7 +49,7 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
             rows: result.rows.map(row => result.fields.map(field => row[field.name] == null ? null : String(row[field.name]))),
           });
         } catch (error) {
-          return Response.json({ message: error.message, code: error.code }, { status: 400 });
+          return Response.json({ message: error.message, code: error.code, constraint: error.constraint }, { status: 400 });
         }
       },
     });
@@ -130,6 +133,58 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
       await mf.dispose(); mf = await makeWorker();
       assert.equal((await call('/auth/login', 'POST', {}, undefined, '192.0.2.100')).status, 429);
       assert.equal((await call('/auth/login', 'POST', {}, undefined, '192.0.2.101')).status, 401);
+    });
+    await t.test('真实 PostgreSQL 两连接：引用先提交与删除先提交均不会留下断图', async () => {
+      const author = (await pool.query("SELECT id FROM users WHERE username='owner'")).rows[0].id;
+      const [writer, deleter] = await Promise.all([pool.connect(), pool.connect()]);
+      const pid = Number((await deleter.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
+      const writerPid = Number((await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
+      assert.notEqual(writerPid, pid, '必须使用两个独立的 PostgreSQL 服务端会话');
+      async function waitForLock() {
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+          const row = (await control.query('SELECT wait_event_type FROM pg_stat_activity WHERE pid=$1', [pid])).rows[0];
+          if (row?.wait_event_type === 'Lock') return;
+          await new Promise(resolve => setTimeout(resolve, 25));
+        }
+        assert.fail('第二连接未进入预期的数据库锁等待');
+      }
+      try {
+        for (const first of ['reference', 'delete']) {
+          const key = randomBytes(16).toString('hex');
+          await pool.query('INSERT INTO content_media(media_key,mime,payload,created_at) VALUES ($1,$2,$3,$4)', [key, 'image/png', require('./image-fixtures').png.toString('base64'), 1]);
+          await writer.query('BEGIN'); await deleter.query('BEGIN');
+          await writer.query("SET LOCAL statement_timeout='10s'");
+          await deleter.query("SET LOCAL statement_timeout='10s'");
+          const articleSql = 'INSERT INTO articles(title,content,author_id) VALUES ($1,$2,$3)';
+          const articleValues = ['双连接-' + first, '/api/content-media/' + key, author];
+          if (first === 'reference') await writer.query(articleSql, articleValues);
+          else await writer.query('DELETE FROM content_media WHERE media_key=$1', [key]);
+          // Catch immediately so an expected FK failure never becomes an
+          // unhandled rejection while the test observes the server-side lock.
+          const pending = (first === 'reference'
+            ? deleter.query('DELETE FROM content_media WHERE media_key=$1 AND NOT EXISTS (SELECT 1 FROM content_media_refs WHERE media_key=$1)', [key])
+            : deleter.query(articleSql, articleValues)).then(result => ({ result }), error => ({ error }));
+          await waitForLock();
+          await writer.query('COMMIT');
+          const result = await pending;
+          assert.equal(result.error?.code, first === 'reference' ? '23001' : '23503', JSON.stringify(result));
+          assert.equal(result.error?.constraint, 'content_media_refs_media');
+          await deleter.query('ROLLBACK');
+          const count = (await pool.query('SELECT COUNT(*)::int AS n FROM articles WHERE content=$1', [articleValues[1]])).rows[0].n;
+          assert.equal(count, first === 'reference' ? 1 : 0);
+          const media = (await pool.query('SELECT media_key FROM content_media WHERE media_key=$1', [key])).rows;
+          assert.equal(media.length, first === 'reference' ? 1 : 0);
+          if (first === 'delete') {
+            const late = await call('/articles', 'POST', { title: '迟到保存应拒绝', content: articleValues[1], tags: [] }, admin);
+            assert.equal(late.status, 409, JSON.stringify(late.data));
+            assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM articles WHERE content=$1', [articleValues[1]])).rows[0].n, 0);
+          }
+        }
+      } finally {
+        await writer.query('ROLLBACK'); await deleter.query('ROLLBACK');
+        writer.release(); deleter.release();
+      }
     });
   } finally {
     await mf?.dispose();

@@ -1,17 +1,11 @@
 const express = require('express');
 const { tokenHash } = require('./security');
+const { validateImageData } = require('./image-validation');
+const { sendMedia } = require('./media-cache');
 const ONLINE_MS = 120000;
 
-function validImage(value) {
-  if (typeof value !== 'string' || value.length > 710000) return null;
-  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-  if (!match) return null;
-  const bytes = Buffer.from(match[2], 'base64');
-  if (!bytes.length || bytes.length > 512 * 1024) return null;
-  const valid = match[1] === 'image/png' ? bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-    : match[1] === 'image/jpeg' ? bytes.subarray(0, 3).toString('hex') === 'ffd8ff' && bytes.subarray(-2).toString('hex') === 'ffd9'
-      : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
-  return valid ? { mime: match[1], payload: bytes.toString('base64') } : null;
+async function validImage(value) {
+  try { return await validateImageData(value); } catch { return null; }
 }
 function validUrl(value) {
   if (typeof value !== 'string' || value.length > 2000) return null;
@@ -27,6 +21,7 @@ function createCommunityAdmin({ db, requireVerified, requireStaff, requirePermis
     }).catch(error => { ready = undefined; throw error; });
     return ready;
   }
+  router.ensureReady = init;
   async function appearance() {
     const row = await db.prepare('SELECT kind,url,mime,updated_at FROM site_appearance WHERE id=1').get();
     return row ? { kind: row.kind, source: row.mime ? '/api/appearance/media?v=' + row.updated_at : row.url, updatedAt: Number(row.updated_at) } : { kind: '', source: '', updatedAt: 0 };
@@ -36,11 +31,14 @@ function createCommunityAdmin({ db, requireVerified, requireStaff, requirePermis
     await init();
     const row = await db.prepare('SELECT mime,payload FROM site_appearance WHERE id=1').get();
     if (!row?.mime) return res.status(404).end();
-    res.set('Content-Type', row.mime).set('Content-Security-Policy', "default-src 'none'; sandbox");
-    res.send(Buffer.from(row.payload, 'base64'));
+    sendMedia(req, res, row.mime, row.payload);
   });
   router.put('/management/appearance', requireStaff, requirePermission('site.manage'), async (req, res) => {
-    const image = validImage(req.body?.image);
+    let image;
+    if (req.body?.image !== undefined) {
+      try { image = await validateImageData(req.body.image); }
+      catch (error) { if (error.name === 'ImageValidationError') return res.status(error.status || 400).json({ error: error.message }); throw error; }
+    }
     const url = validUrl(req.body?.url);
     const kind = image ? 'image' : req.body?.kind;
     if (!image && (!url || !['image', 'video'].includes(kind))) return res.status(400).json({ error: '请选择图片，或填写有效的 HTTPS 图片/视频直链' });

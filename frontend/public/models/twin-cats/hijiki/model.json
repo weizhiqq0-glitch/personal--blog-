@@ -1,0 +1,42 @@
+{
+  "version": "Sample 1.0.0",
+  "model": "../shared/cat.moc",
+  "textures": [
+    "texture.webp"
+  ],
+  "name": "hijiki",
+  "pose": "../shared/cat.pose.json",
+  "motions": {
+    "idle": [
+      {
+        "file": "../shared/00_idle.mtn"
+      }
+    ],
+    "": [
+      {
+        "file": "../shared/01.mtn"
+      },
+      {
+        "file": "../shared/02.mtn"
+      },
+      {
+        "file": "../shared/03.mtn"
+      },
+      {
+        "file": "../shared/04.mtn"
+      },
+      {
+        "file": "../shared/05.mtn"
+      },
+      {
+        "file": "../shared/06.mtn"
+      },
+      {
+        "file": "../shared/07.mtn"
+      },
+      {
+        "file": "../shared/08.mtn"
+      }
+    ]
+  }
+}

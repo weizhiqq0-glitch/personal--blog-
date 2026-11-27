@@ -1,0 +1,3 @@
+/* A transparent background layer, below page text, controls and the real cat. */
+.journal .cursor-trail{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;user-select:none;contain:strict;}
+@media (prefers-reduced-motion:reduce),(pointer:coarse),(hover:none){.journal .cursor-trail{display:none;}}

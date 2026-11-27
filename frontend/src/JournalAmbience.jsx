@@ -1,0 +1,29 @@
+import {useEffect,useRef} from 'react';
+import './JournalAmbience.css';
+
+// Fixed, sparse choreography: no particle engine, per-frame JS or random layout.
+const petals=[
+  {position:'28%',duration:'27s',delay:'-6s',sway:'7.3s'},
+  {position:'68%',duration:'34s',delay:'-23s',sway:'9.1s'},
+  {position:'44%',duration:'31s',delay:'-13s',sway:'8.4s'},
+];
+export function JournalAmbience({dark,active}){
+  const layer=useRef(null);
+  useEffect(()=>{
+    const element=layer.current;
+    const visibility=()=>{element.dataset.paused=String(document.hidden);};
+    visibility();document.addEventListener('visibilitychange',visibility);
+    return ()=>document.removeEventListener('visibilitychange',visibility);
+  },[]);
+  return <div ref={layer} className="journal-ambience" aria-hidden="true" data-night={dark} data-active={active}>
+    <div className="ambience-mode ambience-day">
+      {['left','right'].map(side=><div key={side} className={'ambience-rail ambience-'+side}>
+        {petals.map((petal,index)=><span key={index} className="ambience-fall" style={{left:petal.position,'--fall-duration':petal.duration,'--fall-delay':side==='left'?petal.delay:['-18s','-4s','-27s'][index],'--sway-duration':petal.sway}}><span className="ambience-petal" /></span>)}
+      </div>)}
+    </div>
+    <div className="ambience-mode ambience-night">
+      <div className="ambience-rail ambience-left"><span className="ambience-streak" /></div>
+      <div className="ambience-rail ambience-right"><span className="ambience-streak" /></div>
+    </div>
+  </div>;
+}

@@ -3,6 +3,11 @@ import { httpServerHandler } from 'cloudflare:node';
 import api from './api.js';
 import neon from './neon.js';
 import security from './online-security.js';
+import jpegDecoder from '@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm';
+import webpDecoder from '@jsquash/webp/codec/dec/webp_dec.wasm';
+import { configureImageCodecs } from './image-codecs.mjs';
+
+configureImageCodecs({ jpeg: jpegDecoder, webp: webpDecoder });
 
 const handler = httpServerHandler({ port: 3000 });
 if (env.DATABASE_URL) {

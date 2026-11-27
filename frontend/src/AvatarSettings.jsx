@@ -3,10 +3,10 @@ import './SiteSearch.css';
 import { useRef, useState } from 'react';
 import { api } from './api';
 import { Avatar } from './Avatar';
+import { openImageFile } from './image-file';
 
 async function compressAvatar(file) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) throw Error('请选择8MB以内的 JPG、PNG 或 WebP 图片');
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await openImageFile(file, 8 * 1024 * 1024);
   try {
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
     const ctx = canvas.getContext('2d');
@@ -17,6 +17,7 @@ async function compressAvatar(file) {
       const small = document.createElement('canvas'); small.width = 128; small.height = 128;
       small.getContext('2d').drawImage(canvas, 0, 0, 128, 128); data = small.toDataURL('image/png');
     }
+    if (data.length > 131094) throw Error('头像压缩后仍超过96KB，请选择更简单的图片');
     return data;
   } finally { bitmap.close(); }
 }

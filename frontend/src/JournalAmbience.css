@@ -1,0 +1,51 @@
+/* Motion lives in the unused page margins, behind the reading surface.
+   Match existing Journal.css margins without changing content geometry. */
+.journal .journal-ambience { --ambience-edge:max(48px,calc((100vw - 1240px)/2 - 8px));position:fixed;inset:0;z-index:-1;overflow:hidden;contain:strict;pointer-events:none;user-select:none; }
+.journal-ambience * { pointer-events:none; }
+.journal-ambience .ambience-mode { position:absolute;inset:0;opacity:0;transition:opacity .7s ease; }
+.journal-ambience[data-night=false] .ambience-day,.journal-ambience[data-night=true] .ambience-night { opacity:1; }
+.journal-ambience .ambience-rail { position:absolute;top:0;bottom:0;width:var(--ambience-edge);overflow:hidden; }
+.journal-ambience .ambience-left { left:0; }.journal-ambience .ambience-right { right:0; }
+.journal-ambience .ambience-fall { position:absolute;top:-24px;--drift:8px;animation:ambience-fall var(--fall-duration) linear var(--fall-delay) infinite; }
+.journal-ambience .ambience-petal { display:block;width:11px;height:7px;border-radius:14% 88% 25% 85%;background:linear-gradient(135deg,#b65d4e99,#d4a58c80);animation:ambience-sway var(--sway-duration) ease-in-out var(--fall-delay) infinite; }
+.journal-ambience .ambience-fall:nth-child(2) .ambience-petal { width:8px;height:6px;opacity:.65; }
+.journal-ambience .ambience-right .ambience-petal { background:linear-gradient(130deg,#ae695980,#d2b39880); }
+.journal-ambience .ambience-streak { position:absolute;top:16%;left:calc(var(--ambience-edge)/2 - 68px);width:76px;height:1px;transform-origin:right center;background:linear-gradient(90deg,transparent,#c5cdb266 65%,#efe4cb);animation:ambience-streak 29s cubic-bezier(.35,0,.7,1) -27s infinite;opacity:0; }
+.journal-ambience .ambience-streak::after { content:'';position:absolute;right:0;top:-.5px;width:2px;height:2px;border-radius:50%;background:#eee3ca;box-shadow:0 0 5px #d5c19d66; }
+.journal-ambience .ambience-right .ambience-streak { top:39%;width:62px;animation-duration:37s;animation-delay:-26s; }
+.journal-ambience[data-night=false] .ambience-night *,.journal-ambience[data-night=true] .ambience-day *,
+.journal-ambience[data-paused=true] *,.journal-ambience[data-active=false] * { animation-play-state:paused; }
+.journal-ambience[data-active=false] .ambience-mode { opacity:0; }
+@keyframes ambience-fall {
+  0% { transform:translate3d(0,0,0);opacity:0; }
+  8% { opacity:.7; }
+  48% { transform:translate3d(var(--drift),50dvh,0);opacity:.8; }
+  88% { opacity:.65; }
+  100% { transform:translate3d(0,calc(100dvh + 48px),0);opacity:0; }
+}
+@keyframes ambience-sway {
+  0%,100% { transform:translateX(-2px) rotate(-28deg) scaleX(.8); }
+  50% { transform:translateX(2px) rotate(35deg) scaleX(1); }
+}
+@keyframes ambience-streak {
+  0% { transform:translate3d(-38px,-65px,0) rotate(58deg) scaleX(.55);opacity:0; }
+  1.5% { opacity:.65; }
+  5% { transform:translate3d(35px,86px,0) rotate(58deg) scaleX(1);opacity:0; }
+  100% { transform:translate3d(35px,86px,0) rotate(58deg) scaleX(1);opacity:0; }
+}
+@media(max-width:1100px) { .journal .journal-ambience { --ambience-edge:24px; } }
+@media(max-width:800px) { .journal .journal-ambience { --ambience-edge:14px; } }
+@media(max-width:520px) {
+  .journal .journal-ambience { --ambience-edge:12px; }
+  .journal.has-wallpaper .journal-ambience { --ambience-edge:4px; }
+  .journal-ambience .ambience-fall { --drift:2px;--fall-duration:38s!important; }
+  .journal-ambience .ambience-fall:not(:first-child) { display:none;animation:none; }
+  .journal-ambience .ambience-fall:not(:first-child) .ambience-petal { animation:none; }
+  .journal-ambience .ambience-petal { width:7px;height:5px; }
+  .journal-ambience .ambience-left .ambience-streak { display:none;animation:none; }
+  .journal-ambience .ambience-right .ambience-streak { top:24%;left:calc(var(--ambience-edge)/2 - 40px);width:34px;animation-duration:43s;animation-delay:-40s; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .journal .journal-ambience { display:none; }
+  .journal-ambience * { animation:none!important;transition:none!important; }
+}

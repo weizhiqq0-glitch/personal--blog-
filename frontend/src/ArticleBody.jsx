@@ -1,5 +1,9 @@
 import { resolveMediaUrl } from './api';
+import { articleDocument } from './articleDocument';
 export function ArticleBody({ content }) {
-  const pieces=content.split(/(!\[[^\]\n]{0,120}\]\((?:https:\/\/[^\s)]+|\/api\/content-media\/[a-f0-9]{32})\))/g);
-  return <div className="article-body">{pieces.map((piece,index)=>{const image=/^!\[([^\]]*)\]\(([^)]+)\)$/.exec(piece);return image?<img key={index} src={resolveMediaUrl(image[2])} alt={image[1]} loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto',display:'block',margin:'16px auto',borderRadius:12}}/>:<span key={index}>{piece}</span>;})}</div>;
+  return <div className="article-body">{articleDocument(content).map((part,index)=>{
+    if (part.type === 'image') return <figure className="reading-image" key={index}><img src={resolveMediaUrl(part.src)} alt={part.alt} loading="lazy" decoding="async" referrerPolicy="no-referrer"/>{part.alt&&<figcaption>{part.alt}</figcaption>}</figure>;
+    if (part.type === 'heading') { const Heading = 'h' + (part.level + 1); return <Heading id={part.id} tabIndex={-1} key={index}>{part.text}</Heading>; }
+    return <span key={index}>{part.text}</span>;
+  })}</div>;
 }

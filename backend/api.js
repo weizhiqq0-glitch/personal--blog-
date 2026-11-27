@@ -12,6 +12,7 @@ function createApi(options) {
   const db = options.database;
   const accounts = createAccounts({ db, localDeviceEnrollment: options.localDeviceEnrollment === true, ownerDeviceSetupHash: options.ownerDeviceSetupHash, ownerEntryHash: options.ownerEntryHash || process.env.OWNER_ENTRY_CODE_HASH, mailPolicy: options.mailPolicy, passwords: { hashPassword, verifyPassword }, emailSender: options.emailSender || createEmailSender(options.emailConfig) });
   const app = express();
+  let mediaIntegrity;
   app.locals.db = db;
   app.disable('x-powered-by');
   // Render is the one trusted reverse proxy in the documented deployment.
@@ -24,6 +25,7 @@ function createApi(options) {
   let ownerMigration;
   app.use(async (req, res, next) => {
     await db.ready;
+    await mediaIntegrity.ensureReady();
     if (options.initialOwnerName) {
       if (!ownerMigration) ownerMigration = require('./owner-name-migration').migrateOwnerName(db, options.initialOwnerName).catch(error => { ownerMigration = undefined; throw error; });
       await ownerMigration;
@@ -80,8 +82,13 @@ function createApi(options) {
   app.use('/api/management', support.managementRouter);
   const siteContent = require('./site-content').createSiteContent({ db, requireVerified: accounts.requireVerified, requirePermission: accounts.requirePermission, authLimit });
   app.use('/api/content', siteContent);
-  app.use('/api/content-media', require('./content-media').createContentMedia({db,requireStaff:accounts.requireStaff,requirePermission:accounts.requirePermission,authLimit}));
-  app.get('/api/stats', async (req, res) => res.json({ articles: (await db.prepare('SELECT COUNT(*) AS n FROM articles').get()).n, comments: (await db.prepare('SELECT COUNT(*) AS n FROM comments').get()).n, users: (await db.prepare('SELECT COUNT(*) AS n FROM users').get()).n }));
+  mediaIntegrity = require('./media-integrity').createMediaIntegrity({db,ensureSiteContent:siteContent.ensureReady,ensureAppearance:community.ensureReady,ensureFeedback:support.ensureReady});
+  app.use('/api/content-media', require('./content-media').createContentMedia({db,requireStaff:accounts.requireStaff,requirePermission:accounts.requirePermission,authLimit,ensureSiteContent:siteContent.ensureReady,ensureAvatars:avatars.ensureReady,ensureAppearance:community.ensureReady,ensureFeedback:support.ensureReady,ensureIntegrity:mediaIntegrity.ensureReady}));
+  app.get('/api/stats', async (req, res) => {
+    const totals = await db.prepare('SELECT (SELECT COUNT(*) FROM articles) AS articles,(SELECT COUNT(*) FROM comments) AS comments,(SELECT COUNT(*) FROM users) AS users').get();
+    // PostgreSQL drivers can return COUNT (int8) as strings. Preserve numbers.
+    res.json({ articles: Number(totals.articles), comments: Number(totals.comments), users: Number(totals.users) });
+  });
   const githubProjects = require('./github-projects').createGithubProjects();
   const githubBrowser = require('./github-browser').createGithubBrowser();
   const githubRequests = new Map();
@@ -124,6 +131,9 @@ function createApi(options) {
     res.json({ members: rows.slice(0, 60), hasMore: rows.length > 60 });
   });
   const articleSelect = 'SELECT a.*,u.username AS author,(SELECT COUNT(*) FROM comments c WHERE c.article_id=a.id) AS comment_count FROM articles a JOIN users u ON u.id=a.author_id';
+  // List responses need only a summary. Limit DB-to-Worker transfer, then retain
+  // JS slice semantics (UTF-16) for emoji and other supplementary characters.
+  const articleListSelect = 'SELECT a.id,a.title,substr(a.content,1,140) AS content,a.tags,a.author_id,a.created_at,a.updated_at,u.username AS author,(SELECT COUNT(*) FROM comments c WHERE c.article_id=a.id) AS comment_count FROM articles a JOIN users u ON u.id=a.author_id';
   const serialize = article => ({ ...article, tags: JSON.parse(article.tags) });
   const getArticle = id => db.prepare(articleSelect + ' WHERE a.id=?').get(id);
   app.get('/api/search', accounts.requirePermission('article.read'), async (req, res) => {
@@ -134,15 +144,21 @@ function createApi(options) {
     const rows = await db.prepare(articleSelect + " WHERE lower(a.title) LIKE lower(?) ESCAPE '!' OR lower(a.content) LIKE lower(?) ESCAPE '!' OR lower(a.tags) LIKE lower(?) ESCAPE '!' ORDER BY a.id DESC LIMIT 40").all(pattern,pattern,pattern);
     res.json({content: await siteContent.search(pattern), articles: rows.map(article => ({ id: article.id, title: article.title, summary: article.content.slice(Math.max(0,article.content.toLowerCase().indexOf(q.toLowerCase())-40), Math.max(0,article.content.toLowerCase().indexOf(q.toLowerCase())-40)+180), tags: JSON.parse(article.tags) })) });
   });
-  app.get('/api/articles', accounts.requirePermission('article.read'), async (req, res) => {
-    const articles = (await db.prepare(articleSelect + ' ORDER BY a.id DESC').all()).map(serialize).map(({ content, ...article }) => ({ ...article, summary: content.slice(0, 140) }));
+  async function listArticles(req, res) {
+    const articles = (await db.prepare(articleListSelect + ' ORDER BY a.id DESC').all()).map(serialize).map(({ content, ...article }) => ({ ...article, summary: content.slice(0, 140) }));
     res.json(articles);
-  });
-  app.get('/api/articles/:id', accounts.requirePermission('article.read'), async (req, res) => {
+  }
+  async function readArticle(req, res) {
     const article = await getArticle(req.params.id);
     if (!article) return fail(res, 404, '文章不存在');
     res.json(serialize(article));
-  });
+  }
+  // Explicit management reads reuse the data contract, but never grant access
+  // to the public reading/search routes. /api/management also requires staff.
+  app.get('/api/management/articles', adminRequired, listArticles);
+  app.get('/api/management/articles/:id', adminRequired, readArticle);
+  app.get('/api/articles', accounts.requirePermission('article.read'), listArticles);
+  app.get('/api/articles/:id', accounts.requirePermission('article.read'), readArticle);
   function articleInput(body) {
     const { title, content, tags = [] } = body || {};
     if (typeof title !== 'string' || !title.trim() || title.trim().length > 120 || typeof content !== 'string' || !content.trim() || content.length > 50000 || !Array.isArray(tags) || tags.length > 8 || tags.some(tag => typeof tag !== 'string' || !tag.trim() || tag.length > 20)) return null;
@@ -191,6 +207,7 @@ function createApi(options) {
     if (res.headersSent) return next(error);
     if (error.type === 'entity.parse.failed') return fail(res, 400, '请求内容不是有效 JSON');
     if (error.type === 'entity.too.large') return fail(res, 413, '提交内容过大');
+    if (error.constraint === 'content_media_refs_media' || error.errcode === 787) return fail(res, 409, '图片资源已被删除或正在使用，请刷新并重新选择图片');
     if (error.status && error.status >= 400 && error.status < 600) return fail(res, error.status, error.message);
     console.error('接口处理失败：', error.code || error.name);
     fail(res, 500, '服务器处理失败，请稍后重试');

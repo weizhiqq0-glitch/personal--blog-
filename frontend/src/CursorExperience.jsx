@@ -38,8 +38,13 @@ function CursorSwarm() {
       });
       animation.frame = requestAnimationFrame(animate);
     }
-    animation.frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animation.frame);
+    const visibility = () => {
+      cancelAnimationFrame(animation.frame);
+      animation.previous = undefined;
+      if (!document.hidden) animation.frame = requestAnimationFrame(animate);
+    };
+    visibility(); document.addEventListener('visibilitychange', visibility);
+    return () => { cancelAnimationFrame(animation.frame); document.removeEventListener('visibilitychange', visibility); };
   }, []);
   return <div ref={swarm} className="cursor-orbit" aria-hidden="true">{colors.map(color => <span key={color} style={{ '--color': color }}><svg viewBox="0 0 24 30"><path d="M12 2L22 23L12 19L2 23Z" fill={color} stroke="white" strokeWidth="1.5" strokeLinejoin="round" /></svg></span>)}</div>;
 }

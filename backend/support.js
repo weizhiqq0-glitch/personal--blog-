@@ -43,6 +43,6 @@ function createSupport({ db, requireVerified, requirePermission, authLimit }) {
   managementRouter.get('/comments', requireVerified, requirePermission('comment.moderate'), async (req, res) => {
     res.json(await db.prepare('SELECT c.id,c.article_id,c.content,c.created_at,u.username,a.title AS article_title FROM comments c JOIN users u ON u.id=c.user_id JOIN articles a ON a.id=c.article_id ORDER BY c.id DESC LIMIT 200').all());
   });
-  return { publicRouter, managementRouter };
+  return { publicRouter, managementRouter, ensureReady: init };
 }
 module.exports = { createSupport };

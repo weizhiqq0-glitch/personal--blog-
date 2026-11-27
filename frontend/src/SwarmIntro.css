@@ -1,0 +1,55 @@
+.swarm-intro { position: fixed; inset: 0; z-index: 900; overflow: hidden; color: #f5f6f5; background: #101418; font-family: system-ui, sans-serif; transition: opacity .58s ease, visibility .58s ease; }
+.swarm-intro *, .swarm-intro *::before, .swarm-intro *::after { box-sizing: border-box; }
+.swarm-intro::before { content: ''; position: absolute; inset: 0; opacity: .3; pointer-events: none; background-image: linear-gradient(#eef6f512 1px, transparent 1px), linear-gradient(90deg, #eef6f512 1px, transparent 1px); background-size: 34px 34px; mask-image: linear-gradient(to bottom, #000 15%, transparent 90%); }
+.swarm-intro::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: #b0e9de70; box-shadow: 0 0 24px 3px #81dec138; pointer-events: none; animation: swarm-scan 2.4s ease-out both; }
+.swarm-intro--exit { opacity: 0; visibility: hidden; pointer-events: none; }
+.swarm-intro__top { position: absolute; z-index: 3; top: 24px; left: max(24px, calc((100vw - 960px) / 2)); right: max(24px, calc((100vw - 960px) / 2)); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.swarm-intro__brand { font-size: 14px; font-weight: 650; color: #f4f6f5; white-space: nowrap; }
+.swarm-intro__top button { border: 1px solid #d8e6e343; border-radius: 4px; background: #162027; color: #f3f5f3; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
+.swarm-intro__top button:hover { border-color: #8fdec7; background: #21352f; }
+.swarm-intro__scene { position: absolute; width: min(960px, calc(100% - 40px)); height: min(590px, calc(100dvh - 112px)); min-height: 380px; left: 50%; top: 52%; transform: translate(-50%, -50%); }
+.swarm-intro__guides { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #75b7ad86; stroke-width: 1; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: swarm-guide 1.35s .24s ease-out forwards; }
+.swarm-intro__guides circle { fill: #8dd8ce; stroke: none; }
+.swarm-intro__box { position: absolute; overflow: hidden; border: 1px solid #f4f4ed16; background: #1a2229dd; box-shadow: 0 16px 36px #00000020; opacity: 0; animation: swarm-appear .38s var(--appear) ease-out forwards; }
+.swarm-intro__box::before { content: ''; position: absolute; inset: -1px; border: 1px solid var(--trace); clip-path: inset(0 100% 100% 0); pointer-events: none; z-index: 2; animation: swarm-trace .68s var(--trace-delay) ease-out forwards; }
+.swarm-intro__nav { --trace: #74dfc5; --trace-delay: .2s; --appear: .45s; left: 2%; top: 4%; width: 96%; height: 11%; padding: 0 3%; display: flex; align-items: center; gap: 5%; font-size: 12px; }
+.swarm-intro__nav strong { margin-right: auto; color: #ddf4eb; }
+.swarm-intro__nav span { color: #d2d9d8; }
+.swarm-intro__nav i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #93ccc2; }
+.swarm-intro__hero { --trace: #ff8f92; --trace-delay: .45s; --appear: .72s; left: 2%; top: 22%; width: 48%; height: 44%; padding: 5%; display: flex; flex-direction: column; align-items: flex-start; }
+.swarm-intro__hero small { color: #9fe1cd; font-size: 11px; }
+.swarm-intro__hero h1 { align-self: stretch; width: 100%; margin: 12px 0 8px; font-size: 30px; line-height: 1.3; font-weight: 650; white-space: nowrap; overflow: hidden; animation: swarm-title-reveal .48s .88s ease-out both; }
+.swarm-intro__hero p { margin: 0; color: #adbfbd; font-size: 12px; }
+.swarm-intro__hero b { margin-top: auto; padding: 7px 11px; border: 1px solid #7ec9b469; color: #bdebdc; font-size: 11px; font-weight: 500; }
+.swarm-intro__media { --trace: #f5cc73; --trace-delay: .65s; --appear: .92s; left: 54%; top: 22%; width: 44%; height: 44%; background: #273a40; }
+.swarm-intro__media small { position: absolute; z-index: 2; left: 7%; top: 7%; color: #dce9e3; font-size: 11px; }
+.swarm-intro__sun { position: absolute; width: 25%; aspect-ratio: 1; right: 18%; top: 18%; border-radius: 50%; background: #f4d380; box-shadow: 0 0 40px #f4d3804d; }
+.swarm-intro__hill { position: absolute; bottom: -8%; width: 130%; height: 60%; left: -15%; border-radius: 50% 50% 0 0; background: #599887; }
+.swarm-intro__hill--back { bottom: 4%; left: 20%; background: #7caba0; }
+.swarm-intro__hill--front { background: #4d8278; }
+.swarm-intro__stats { --trace: #8bb9ff; --trace-delay: .9s; --appear: 1.12s; left: 2%; top: 72%; width: 96%; height: 10%; display: flex; align-items: center; justify-content: space-around; font-size: 11px; color: #a9c1be; }
+.swarm-intro__stats span { display: flex; align-items: center; gap: 10px; }
+.swarm-intro__stats strong { font: 18px ui-monospace, monospace; color: #e7efea; }
+.swarm-intro__card { --trace: #d5a4f4; --trace-delay: 1.15s; --appear: 1.34s; top: 86%; width: 46%; height: 14%; padding: 10px 16px; display: flex; flex-direction: column; gap: 3px; }
+.swarm-intro__card--first { left: 2%; }
+.swarm-intro__card--second { --trace: #ffad72; --trace-delay: 1.3s; --appear: 1.48s; left: 52%; }
+.swarm-intro__card small { color: #a3b4b0; font-size: 10px; }
+.swarm-intro__card strong { font-size: 12px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swarm-intro__card i { display: block; width: 48%; height: 2px; background: #87b8a791; }
+.swarm-intro__cursor { position: absolute; left: var(--cursor-x); top: var(--cursor-y); z-index: 4; display: flex; align-items: flex-start; color: var(--cursor-color); filter: drop-shadow(0 0 5px var(--cursor-color)); animation: swarm-cursor-flight 2s var(--cursor-delay) cubic-bezier(.18,.68,.2,1) both; pointer-events: none; }
+.swarm-intro__cursor svg { width: 22px; height: 28px; fill: var(--cursor-color); stroke: #111b20; stroke-width: 1.3; flex: none; }
+.swarm-intro__cursor span { padding: 2px 5px; margin-left: -2px; margin-top: 15px; background: #111b20; border: 1px solid currentColor; border-radius: 2px; color: #e5f2ed; font: 10px ui-monospace, monospace; white-space: nowrap; }
+.swarm-intro__progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #ffffff14; }
+.swarm-intro__progress span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg,#72dec0,#f5cb75,#f28f95,#8bb9ff); transform-origin: left; animation: swarm-progress 2.4s linear both; }
+.swarm-intro--paused *, .swarm-intro--paused::after, .swarm-intro--paused *::before { animation-play-state: paused !important; }
+.swarm-intro-reveal > header, .swarm-intro-reveal > section { animation-duration: .48s; }
+.swarm-intro-reveal .hero-copy h1, .swarm-intro-reveal .hero-copy .intro { animation-duration: .48s; }
+@keyframes swarm-cursor-flight { 0% { opacity: 0; transform: translate(var(--from-x),var(--from-y)) scale(.78); } 15% { opacity: 1; } 45% { transform: translate(var(--mid-x),var(--mid-y)) scale(1); } 65%, 84% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(0,0) scale(.8); } }
+@keyframes swarm-trace { 0% { clip-path: inset(0 100% 100% 0); } 45% { clip-path: inset(0 0 100% 0); } 75% { clip-path: inset(0 0 0 100%); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes swarm-appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes swarm-guide { to { stroke-dashoffset: 0; } }
+@keyframes swarm-title-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes swarm-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes swarm-scan { from { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } to { transform: translateY(100dvh); opacity: 0; } }
+@media (max-width: 700px) { .swarm-intro__top { top: 14px; left: 18px; right: 18px; } .swarm-intro__scene { width: calc(100% - 30px); height: min(620px, calc(100dvh - 92px)); min-height: 330px; top: 51%; } .swarm-intro__nav { top: 3%; height: 10%; } .swarm-intro__nav span { display: none; } .swarm-intro__hero { top: 17%; left: 2%; width: 96%; height: 29%; padding: 5%; } .swarm-intro__hero h1 { margin: 7px 0 4px; font-size: 22px; } .swarm-intro__hero p { font-size: 10px; } .swarm-intro__hero b { padding: 4px 7px; } .swarm-intro__media { top: 50%; left: 2%; width: 96%; height: 23%; } .swarm-intro__stats { top: 77%; height: 8%; } .swarm-intro__stats strong { font-size: 13px; } .swarm-intro__card { top: 89%; height: 10%; padding: 5px 8px; } .swarm-intro__card small { font-size: 9px; } .swarm-intro__card strong { font-size: 10px; } .swarm-intro__cursor--5, .swarm-intro__cursor--6 { display: none; } .swarm-intro__cursor--3 { top: 52%; } .swarm-intro__cursor--4 { top: 78%; } }
+@media (prefers-reduced-motion: reduce) { .swarm-intro { display: none; } }

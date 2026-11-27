@@ -19,6 +19,7 @@ function createSiteContent({ db, requireVerified, requirePermission, authLimit }
     return ready;
   }
   const router = express.Router();
+  router.ensureReady = init;
   router.search = async pattern => { await init(); return db.prepare("SELECT item_key,kind,title,content FROM site_content WHERE lower(title) LIKE lower(?) ESCAPE '!' OR lower(content) LIKE lower(?) ESCAPE '!' ORDER BY created_at DESC LIMIT 40").all(pattern,pattern); };
   router.param('kind', (req, res, next, kind) => KINDS.includes(kind) ? next() : res.status(404).json({ error: '板块不存在' }));
   router.get('/:kind', async (req, res) => {

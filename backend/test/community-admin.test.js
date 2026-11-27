@@ -18,7 +18,7 @@ for(const engine of ['sqlite','postgres'])test(engine+' 后台身份、全站背
  assert.equal((await call('/management/appearance','PUT',admin,{kind:'image',url:'javascript:alert(1)'})).status,400);
  assert.equal((await call('/management/appearance','PUT',admin,bg)).status,200);assert.equal((await call('/appearance')).data.kind,'video');
  assert.equal((await call('/management/appearance','PUT',admin,{image:'data:image/svg+xml;base64,PHN2Zz4='})).status,400);
- const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9l8AAAAASUVORK5CYII=';
+ const image=require('./image-fixtures').dataUrl(require('./image-fixtures').png);
  assert.equal((await call('/management/appearance','PUT',owner,{image})).status,200);const media=await fetch(base+'/appearance/media');assert.equal(media.headers.get('content-type'),'image/png');assert.ok((await media.arrayBuffer()).byteLength>0);
  assert.equal((await call('/presence','POST')).status,401);assert.equal((await call('/presence','POST',normal,{userId:1})).status,204);
  let members=(await call('/management/members','GET',admin)).data.members;assert.equal(members.find(m=>m.id===3).online,true);assert.equal(members.find(m=>m.id===1).online,false);assert.equal('contact' in members[0],false);

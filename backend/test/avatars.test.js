@@ -5,14 +5,14 @@ const { PGlite } = require('@electric-sql/pglite');
 const { createPostgresDatabase } = require('../postgres');
 const { createApp } = require('../app');
 const { validateAvatar } = require('../avatars');
-const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9l8AAAAASUVORK5CYII=';
+const png = require('./image-fixtures').png.toString('base64');
 const image = 'data:image/png;base64,' + png;
 
-test('头像格式拒绝脚本、远程地址、损坏和过大的图片', () => {
-  assert.ok(validateAvatar(image));
-  for (const invalid of ['https://example.com/a.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,PHNjcmlwdD4=', image + 'AAAA', image.slice(0, -16), 'data:image/png;base64,' + 'A'.repeat(140000)]) assert.equal(validateAvatar(invalid), null);
+test('头像格式拒绝脚本、远程地址、损坏和过大的图片', async () => {
+  assert.ok(await validateAvatar(image));
+  for (const invalid of ['https://example.com/a.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,PHNjcmlwdD4=', image + 'AAAA', image.slice(0, -16), 'data:image/png;base64,' + 'A'.repeat(140000)]) assert.equal(await validateAvatar(invalid), null);
   const huge = Buffer.from(png, 'base64'); huge.writeUInt32BE(10000, 16);
-  assert.equal(validateAvatar('data:image/png;base64,' + huge.toString('base64')), null);
+  assert.equal(await validateAvatar('data:image/png;base64,' + huge.toString('base64')), null);
 });
 for (const engine of ['sqlite', 'postgres']) test(engine + '：头像只修改本人、公开图片不泄露资料、支持替换和删除', async () => {
   const pg = engine === 'postgres' ? new PGlite() : null;

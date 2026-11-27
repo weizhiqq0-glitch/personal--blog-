@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+// Wheel styles share this stylesheet with content pages and are needed globally.
+import './ContentPages.css';
 const destinations = [['/', '首页'], ['/search', '搜索'], ['/github', 'GitHub'], ['/tools', '工具箱'], ['/projects', '项目'], ['/archive', '归档'], ['/photos', '照片墙'], ['/music', '音乐'], ['/moments', '说说'], ['/chatter', '碎碎念'], ['/friends', '友链'], ['/about', '关于'], ['/members', '站员']];
 function NavigationWheel({ route, onClose }) {
   const dialog = useRef(null);

@@ -9,8 +9,15 @@ export function SiteStatus() {
   const pending = useRef(0);
   useEffect(() => {
     const requestCounter = pending;
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => { clearInterval(timer); requestCounter.current++; };
+    const clock = { timer: undefined };
+    function update() {
+      clearInterval(clock.timer);
+      if (document.hidden) return;
+      setNow(new Date());
+      clock.timer = setInterval(() => setNow(new Date()), 1000);
+    }
+    update(); document.addEventListener('visibilitychange', update);
+    return () => { clearInterval(clock.timer); requestCounter.current++; document.removeEventListener('visibilitychange', update); };
   }, []);
   function clearWeather() { pending.current++; setWeather(null); setMessage('已关闭本次天气显示，刷新页面也不会自动定位。'); setBusy(false); }
   function locate() {

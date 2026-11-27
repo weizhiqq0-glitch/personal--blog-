@@ -24,6 +24,10 @@ for(const engine of ['sqlite','postgres'])test(engine+'：统一权限、全文�
     assert.equal((await policy({'article.read':true,'comment.read':true,'comment.create':false,'article.manage':true})).status,400);
     assert.equal((await policy({'article.read':true,'comment.read':true,'comment.create':false})).status,200);
     assert.equal((await call('/articles/1/comments','user','POST',{content:'绕过全局限制'})).status,403);
+    await policy({'article.read':true,'comment.read':false,'comment.create':false});
+    assert.equal((await call('/articles/1','user')).status,200);
+    assert.equal((await call('/articles/1/comments','user')).status,403);
+    await policy({'article.read':true,'comment.read':true,'comment.create':false});
     assert.equal((await call('/auth/me','user')).data.permissions.includes('comment.create'),false);
     assert.equal((await call('/articles/1/comments','admin','POST',{content:'管理员不受影响'})).status,201);
     assert.equal((await call('/articles/1/comments','owner','POST',{content:'站主不受影响'})).status,201);
@@ -42,11 +46,36 @@ for(const engine of ['sqlite','postgres'])test(engine+'：统一权限、全文�
     assert.equal((await call('/articles','owner')).status,200);
     assert.equal((await call('/content-media','user','POST',{image:'data:image/svg+xml;base64,PHN2Zy8+'})).status,403);
     assert.equal((await call('/content-media','owner','POST',{image:'data:image/svg+xml;base64,PHN2Zy8+'})).status,400);
-    const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV5sAAAAASUVORK5CYII=';
+    const png=require('./image-fixtures').dataUrl(require('./image-fixtures').png);
     const media=await call('/content-media','admin','POST',{image:png});assert.equal(media.status,201);
     assert.equal((await call(media.data.path,null)).status,200);
     const entry=await call('/content/photos','owner','POST',{title:'本地相册图片',content:'说明',url:'',image:'/api'+media.data.path});assert.equal(entry.status,201);
     assert.equal((await call('/content/photos','owner','POST',{title:'恶意图片',content:'',url:'',image:'data:text/html;base64,aaaa'})).status,400);
+    // Upload purposes follow their editor's permission; other endpoints keep
+    // their existing site.manage requirement, even when a client forges purpose.
+    const articleImage={purpose:'article',image:png};
+    const siteImage={image:png};
+    assert.equal((await call('/content-media',null,'POST',articleImage)).status,401);
+    await db.prepare('UPDATE users SET permissions=? WHERE id=3').run('{"article.manage":true,"site.manage":true}');
+    for(const body of [articleImage,siteImage])assert.equal((await call('/content-media','user','POST',body)).status,403);
+    await db.prepare('UPDATE users SET permissions=? WHERE id=2').run('{"article.manage":true,"site.manage":false}');
+    assert.equal((await call('/articles','admin','POST',{title:'仅文章管理者',content:'正文',tags:[]})).status,201);
+    assert.equal((await call('/content-media','admin','POST',articleImage)).status,201);
+    assert.equal((await call('/content-media','admin','POST',siteImage)).status,403);
+    assert.equal((await call('/content-media','admin','POST',{...articleImage,purpose:'site'})).status,403);
+    assert.equal((await call('/management/appearance','admin','PUT',articleImage)).status,403);
+    assert.equal((await call('/content/photos','admin','POST',{title:'越权',content:'',image:'',url:''})).status,403);
+    await db.prepare('UPDATE users SET permissions=? WHERE id=2').run('{"article.manage":false,"site.manage":true}');
+    assert.equal((await call('/content-media','admin','POST',articleImage)).status,403);
+    assert.equal((await call('/content-media','admin','POST',siteImage)).status,201);
+    await db.prepare('UPDATE users SET permissions=? WHERE id=2').run('{"article.manage":false,"site.manage":false}');
+    for(const body of [articleImage,siteImage])assert.equal((await call('/content-media','admin','POST',body)).status,403);
+    for(const body of [articleImage,siteImage])assert.equal((await call('/content-media','owner','POST',body)).status,201);
+    assert.equal((await call('/content-media','owner','POST',{...articleImage,purpose:'unknown'})).status,400);
+    await db.prepare('UPDATE users SET permissions=?,verified_at=NULL WHERE id=2').run('{}');
+    assert.equal((await call('/content-media','admin','POST',articleImage)).status,403);
+    await db.prepare('UPDATE users SET verified_at=?,banned=1 WHERE id=2').run('2026-01-01');
+    assert.equal((await call('/content-media','admin','POST',articleImage)).status,403);
     const events=await call('/management/events');assert.ok(events.data.some(event=>event.action==='role.permissions'));
     assert.equal((await call('/management/role-policy')).data.enabled['article.read'],false);
   }finally{await new Promise(resolve=>server.close(resolve));await db.close();}
