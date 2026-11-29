@@ -1,0 +1,105 @@
+/* One sky across arrival, navigation and reading. */
+.page.journal,.page.journal.dark,.page.journal:not(.has-wallpaper),.page.journal.dark:not(.has-wallpaper){--paper:#0b1427;--surface:#15223b;--ink:#edf0f7;--muted:#b4bfd3;--accent:#e9bf7b;--signal:#e9bf7b;--line:#33435f;--soft:#1b2b46;background:#0b1427;color:var(--ink)}
+.page.journal{isolation:isolate}.journal .layout{width:min(1240px,calc(100% - 80px));position:relative;z-index:1}.journal.has-wallpaper .layout{background:transparent;padding-inline:0}
+.journal .journal-ambience{z-index:0;opacity:.9;background:radial-gradient(ellipse at 80% 12%,#283a5d55,transparent 55%),radial-gradient(circle at 14% 22%,#fff 0 1px,transparent 1.7px) 0 0/173px 197px,radial-gradient(circle at 72% 38%,#d4dfff 0 1px,transparent 1.7px) 0 0/257px 281px,radial-gradient(circle at 40% 76%,#e9bf7b 0 1px,transparent 1.6px) 0 0/319px 233px}
+
+.journal .journal-navigation{background:#0b1427c9;border-color:var(--line);padding-inline:16px;border-radius:8px}.journal .hero-card{min-height:430px;grid-template-columns:1.3fr 1fr;padding:36px 0;gap:24px}.journal .hero-copy h1{font:650 clamp(38px,4.1vw,60px)/1.32 var(--sans);letter-spacing:-.055em;margin-bottom:22px}
+.journal .primary-button{background:var(--accent);color:#172038;border-radius:5px}.journal .primary-button:hover{background:#f7d8a6;color:#172038}
+.cosmic-hero-scene{position:relative;min-height:355px;margin:0;display:grid;place-items:center}.cosmic-planet{width:230px;aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 28% 25%,#ffe3a6,#d5a069 32%,#8d5c54 65%,#302d45 88%);box-shadow:inset -28px -18px 45px #050b23b0,0 0 70px #d6a47721;transform:rotate(-18deg)}
+.cosmic-planet:after{content:'';position:absolute;inset:39% -35%;border:16px solid #d7b48d77;border-top-color:#8f7e7660;border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 0 4px #d7b48d20}.cosmic-orbit{position:absolute;width:340px;height:340px;border:1px solid #8c9fba25;border-radius:50%}.cosmic-orbit:after{content:'';position:absolute;inset:-24px;border:1px dashed #8c9fba20;border-radius:50%}
+.cosmic-companion{position:absolute;top:20px;right:45px;color:#ffe4a2;filter:drop-shadow(0 0 15px #ffd68d60)}.cosmic-companion .blink-star{width:56px;height:56px}.cosmic-companion .star-eyes{fill:#24304a}.cosmic-hero-scene figcaption{position:absolute;bottom:0;font:9px/1.5 system-ui;letter-spacing:2px;color:var(--muted)}
+.journal .blog-columns{grid-template-columns:minmax(0,1fr) 240px;gap:32px;margin:40px 0 60px}.journal .article-cover{background:linear-gradient(135deg,#273b5c,#17233c);color:#e9bf7b}.journal .blog-columns .story-featured h3,.journal .blog-columns .article-card h3{font:600 22px/1.5 var(--sans);margin-bottom:12px}.journal .article-footer{margin-top:18px}.journal .blog-sidebar{padding-left:20px}.journal .paper-card{background:#142139;border-color:var(--line);border-radius:8px}
+.journal .reading-page{background:#faf9f5;color:#27303e;border:1px solid #cbd1d8;border-radius:10px;padding:40px 48px;--paper:#faf9f5;--ink:#27303e;--muted:#626d7b;--accent:#986124;--line:#d9dce0;--surface:#fffefa;--soft:#eeede8;box-shadow:0 20px 70px #0002}.journal .reading-header{max-width:840px;margin-inline:auto}.journal .reading-header h1{font:650 clamp(30px,3.6vw,46px)/1.4 var(--sans)}.journal .reading-prose{max-width:760px}.journal .reading-layout{gap:36px}.journal .reading-index{background:#eeede8;border-radius:6px;padding:16px}.journal.is-reading .journal-ambience{opacity:.45}
+.page .auth-art{background:radial-gradient(ellipse at 40% 20%,#334868,#142139 65%)}.page .auth-art .scene-hill{opacity:.16}.page .auth-art .scene-moon{border-radius:0;background:none!important;box-shadow:none;width:110px;height:110px;display:grid;place-items:center;color:#ffe0a0}.page .scene-moon:after{display:none}.page .scene-moon .blink-star{width:110px;height:110px;filter:drop-shadow(0 0 22px #ffd78c60)}.page .scene-moon .star-eyes{fill:#24304a}.journal .auth-content,.journal .auth-dialog{background:#111d32}
+.cosmic-intro{background:#0b1427d9;backdrop-filter:blur(2px);transition:opacity .58s ease,visibility .58s ease}.cosmic-intro:before,.cosmic-intro:after{display:none}.cosmic-intro-core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}.cosmic-intro-star>.blink-star{width:100px;height:100px;color:#ffe4a2;filter:drop-shadow(0 0 36px #e9bf7b60);animation:stellar-arrival 1.2s ease both}.cosmic-intro-core .star-eyes{fill:#24304a}.cosmic-intro.swarm-intro--exit .cosmic-intro-star{transform:translate(var(--star-land-x,0px),var(--star-land-y,0px)) scale(var(--star-land-scale,.56));transition:transform .58s ease}.cosmic-intro .swarm-intro__progress span{background:#e9bf7b}
+.cosmic-arriving .cosmic-companion{visibility:hidden}.cosmic-intro.swarm-intro--exit{opacity:1;visibility:visible;background:transparent}.cosmic-intro.swarm-intro--exit > :not(.cosmic-intro-core),.cosmic-intro.swarm-intro--exit .cosmic-orbit{opacity:0;transition:opacity .45s}.cosmic-intro-star{position:relative}.stellar-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}.stellar-sky i{position:absolute;left:var(--star-x);top:var(--star-y);width:var(--star-size);height:var(--star-size);border-radius:50%;background:#efe0b9;opacity:var(--star-alpha);box-shadow:0 0 5px #b8c9fb88}.page .mobile-owner-moon .blink-star{width:24px;height:24px}
+@keyframes stellar-arrival{from{opacity:0;scale:.2;rotate:-30deg}to{opacity:1;scale:1;rotate:0deg}}
+@media(max-width:800px){.journal .layout{width:calc(100% - 36px)}.journal .hero-card{grid-template-columns:1fr;gap:0}.cosmic-hero-scene{min-height:280px}.cosmic-planet{width:180px}.cosmic-orbit{width:250px;height:250px}.journal .blog-columns{grid-template-columns:1fr}.journal .blog-sidebar{padding-left:0}.journal .reading-page{padding:26px 20px}.cosmic-companion{right:14%;top:8px}}
+@media(max-width:520px){.journal .hero-copy h1{font-size:37px}.journal .hero-card{padding:30px 0 20px;min-height:0}.journal .hero-copy .eyebrow{font-size:10px;margin-bottom:18px}.journal .blog-columns .article-grid{grid-template-columns:1fr}.journal .journal-navigation{padding-inline:0}.journal .reading-page{margin-top:22px}.cosmic-intro-core p{font-size:12px;letter-spacing:1px}}
+@media(prefers-reduced-motion:reduce){.journal .journal-ambience{display:block}.cosmic-intro-star>.blink-star{animation:none}.cosmic-intro *{transition:none!important}}
+.page.journal:not(.dark){--paper:#e9eff7;--surface:#f6f8fc;--ink:#24344c;--muted:#536781;--accent:#906329;--line:#bccbdd;--soft:#e0e8f3;background:#e9eff7}
+.journal:not(.dark) .journal-navigation{background:#f6f8fce8}.journal:not(.dark) .journal-story,.journal:not(.dark) .paper-card{background:#f6f8fc}.journal:not(.dark) .journal-ambience{background-blend-mode:normal;opacity:.7}.journal:not(.dark) .hero-card{background:#e4edf6;border-radius:12px;padding:38px;margin-top:24px;color:var(--ink)}.journal:not(.dark) .auth-dialog{--ink:#edf0f7;--muted:#bdcce0;--accent:#f2c888;--surface:#1b2a43;--line:#43516a}
+.page .settings-overlay.cosmic-settings{width:min(440px,calc(100vw - 24px));padding:0;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 24px 100px #0005;animation:settings-arrive .18s ease both}
+.cosmic-settings .settings-overlay-bar{padding:16px 22px;background:var(--surface);border-bottom:1px solid var(--line);gap:16px}.cosmic-settings .settings-overlay-bar h2{font:600 19px/1.4 var(--sans,system-ui);margin:0}.cosmic-settings .settings-overlay-bar button{width:36px;height:36px;min-width:36px;min-height:36px;border:0;background:transparent;padding:0;border-radius:6px;font-size:25px;color:var(--muted)}
+.page .cosmic-settings .settings-page{margin:0;padding:22px;background:transparent;border:0}.cosmic-settings .settings-group+.settings-group{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}.cosmic-settings .settings-group>h2{font:600 15px/1.5 var(--sans,system-ui);margin:0 0 14px}.cosmic-settings label{font-size:13px;display:block}.cosmic-settings select,.cosmic-settings input{width:100%;min-height:42px;padding:9px 12px;margin-top:7px;border-radius:7px;font-size:14px}.cosmic-settings .settings-help{font-size:12px;margin:9px 0 0;line-height:1.7}.cosmic-settings .settings-login-prompt{font-size:14px;line-height:1.8;margin:0}.cosmic-settings .settings-login-prompt button{margin-left:8px}.cosmic-settings .avatar-settings h2{font-size:14px}.cosmic-settings .avatar-preview-row{display:flex;gap:14px;align-items:flex-start}.cosmic-settings .avatar-settings .muted,.cosmic-settings .settings-group>p{font-size:12px}.cosmic-settings .actions{flex-wrap:wrap}.cosmic-settings .settings-group form{display:grid;gap:12px}.cosmic-settings.is-closing{animation:settings-leave .16s ease both}.cosmic-settings::backdrop{background:#06132960;backdrop-filter:blur(3px)}
+@keyframes settings-arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes settings-leave{to{opacity:0;transform:translateY(6px)}}
+@media(max-width:520px){.journal:not(.dark) .hero-card{padding:24px 20px}.page .cosmic-settings .settings-page{padding:20px}.cosmic-settings .settings-overlay-bar{padding:14px 20px}}
+@media(prefers-reduced-motion:reduce){.cosmic-settings,.cosmic-settings.is-closing{animation:none!important}}
+.cosmic-intro {
+  background: transparent;
+  backdrop-filter: none;
+  transition: none;
+}
+.cosmic-intro-sky { position:absolute;inset:0;background:radial-gradient(ellipse at 70% 36%,#203958,#0c182e 72%);pointer-events:none; }
+.cosmic-intro.swarm-intro--exit > .cosmic-intro-sky { opacity:0;transition:opacity .58s ease; }
+.cosmic-intro.swarm-intro--exit { background: transparent; }
+.cosmic-intro-core { pointer-events: none; }
+.cosmic-intro.swarm-intro--exit .cosmic-intro-star { z-index: 1; }
+.cosmic-intro-star > .blink-star { color: #ffe4a2; }
+.journal .reading-prose { overflow-wrap: anywhere; }
+.journal:not(.dark) { --signal: #906329; }
+.journal:not(.dark) .hero-card { --signal: #906329; }
+.journal.dark .hero-card { background: radial-gradient(ellipse at 76% 40%, #20395899, transparent 68%); }
+.page .cosmic-settings .settings-overlay-bar button { min-width:44px; min-height:44px; }
+@media (max-width:520px) {
+  .cosmic-planet { width: min(52vw,180px); }
+  .cosmic-orbit { width: min(70vw,250px); height:auto; aspect-ratio:1; }
+  .cosmic-companion { right:8%; }
+}
+.galactic-haze { position:absolute; inset:-30%; background:linear-gradient(135deg,transparent 36%,#6b79b816 43%,#c5acbd18 48%,#405d8c13 53%,transparent 60%); transform:rotate(-12deg); pointer-events:none; }
+.sakura-edges { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.sakura-tree { position:absolute; top:10%; left:0; width: min(110px,8vw); height:65vh; transform-origin:0 80%; opacity:.65; animation:branch-sway 14s ease-in-out infinite alternate; }
+.sakura-right { left:auto; right:0; scale:-1 1; animation-delay:-7s; }
+.sakura-branch { fill:none; stroke:#7f6564; stroke-width:2.5; }
+.sakura-flower ellipse { fill:#e4a6b2; opacity:.85; }
+.sakura-flower circle { fill:#d38c9f; }
+.journal.dark .sakura-edges,.journal:not(.dark) .ambience-night { visibility:hidden; }
+.journal .cosmic-hero-scene { pointer-events:none; }
+.journal:not(.dark) .cosmic-hero-scene { background:radial-gradient(ellipse,#cad8ec99,transparent 70%); }
+.journal:not(.dark) .cosmic-hero-scene .stellar-sky { opacity:.12; }
+.journal:not(.dark) .cosmic-companion { color:#a66f2a; filter:none; }
+.journal:not(.dark) .cosmic-planet { background:radial-gradient(circle at 28% 25%,#f2daba,#cf9f8c 42%,#687ca2 84%); }
+.cosmic-secondary { position:absolute; inset:0; }
+.cosmic-secondary i { position:absolute; left:12%; bottom:14%; width:34px; height:34px; border-radius:50%; opacity:.55; animation:secondary-arrive .7s ease both; }
+.cosmic-secondary .celestial-sun { background:#d8b482; box-shadow:0 0 15px 4px #e3b87922; }
+.cosmic-secondary .celestial-neutron { background:#aec6df; box-shadow:0 0 13px 3px #abc8f522; }
+.cosmic-secondary .celestial-neutron::after { content:''; position:absolute; inset:-7px; border:1px solid #b6cce722; border-radius:50%; animation:gentle-pulse 5s ease-in-out infinite alternate; }
+.cosmic-secondary .celestial-hole { background:#071020; }
+.cosmic-secondary .celestial-hole::after { content:''; position:absolute; inset:-9px; border:3px solid #bd9d8055; border-left-color:transparent; border-radius:50%; transform:rotate(-25deg) scaleY(.38); animation:accretion 20s linear infinite; }
+.journal:not(.dark) .cosmic-secondary { opacity:.35; }
+.journal.is-reading .journal-ambience { opacity:.2; }
+.journal.is-reading .sakura-tree { animation:none; opacity:.4; }
+.journal[data-cosmic-paused=true] .cosmic-secondary *, .journal[data-cosmic-paused=true] .cosmic-secondary i, .journal[data-cosmic-paused=true] .star-eyes,
+.journal .journal-ambience[data-paused=true] *, .journal .journal-ambience[data-active=false] * { animation-play-state:paused!important; }
+/* Keep content colours and their reading surface in sync. Only decorative sky
+   layers cross-fade; interpolating the page alone can produce dark-on-dark text. */
+.page.journal { transition:none; }
+.cosmic-intro .sakura-edges { display:none; }
+.journal:not(.dark) .cosmic-intro { color:#24344c; }
+.journal:not(.dark) .cosmic-intro-sky { background:radial-gradient(ellipse at 70% 36%,#e4edf6,#d7e3f1 72%); }
+.journal:not(.dark) .cosmic-intro .swarm-intro__brand { color:#24344c; }
+.journal:not(.dark) .cosmic-intro-core .star-eyes,.journal:not(.dark) .cosmic-companion .star-eyes { fill:#fff5de; }
+.journal:not(.dark) .cosmic-intro .sakura-edges { display:block; }
+.journal:not(.dark) .cosmic-intro .stellar-sky { opacity:.15; }
+.journal:not(.dark) .cosmic-intro-star > .blink-star { color:#a66f2a; filter:none; }
+.journal:not(.dark) .cosmic-intro.swarm-intro--exit { background:transparent; }
+@keyframes branch-sway { from { transform:rotate(-.6deg); } to { transform:rotate(.8deg); } }
+@keyframes secondary-arrive { from{opacity:0} to{opacity:.55} }
+@keyframes gentle-pulse { from{transform:scale(.92);opacity:.35} to{transform:scale(1.05);opacity:.7} }
+@keyframes accretion { from{transform:rotate(-25deg) scaleY(.38) rotate(0)} to{transform:rotate(-25deg) scaleY(.38) rotate(360deg)} }
+@media(max-width:520px) {
+  .sakura-tree { width:24px; opacity:.45; height:50vh; }
+  .sakura-flower:nth-child(even) { display:none; }
+  .cosmic-secondary i { width:25px; height:25px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .page.journal,.cosmic-intro *, .journal .stellar-sky *, .journal .sakura-tree, .journal .cosmic-secondary i, .journal .cosmic-secondary *, .journal .star-eyes { animation:none!important;transition:none!important; }
+  .cosmic-secondary .celestial-sun { opacity:.45; }
+  .cosmic-secondary .celestial-neutron,.cosmic-secondary .celestial-hole { display:none; }
+}
+
+.journal:not(.dark) .journal-ambience > .ambience-night .stellar-sky{opacity:0}
+.cosmic-hero-scene[data-visible=false] *, .cosmic-hero-scene[data-visible=false] *::after { animation-play-state:paused!important; }
+
+.journal:not(.dark) .primary-button{background:#805420;color:#fff9ef}.journal:not(.dark) .primary-button:hover{background:#68421a;color:#fff9ef}
+.journal[data-cosmic-paused=true] .cosmic-secondary i::after { animation-play-state:paused!important; }

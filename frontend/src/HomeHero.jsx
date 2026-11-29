@@ -1,8 +1,27 @@
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
-
+import { BlinkStar } from './BlinkStar';
+import { StellarSky } from './StellarSky';
 export function HomeHero({ stats, onBrowse }) {
-  return <><section className="hero-card journal-hero" aria-labelledby="journal-title">
-    <div className="hero-copy"><p className="eyebrow"><span className="tiny-dot"/> 记录生活的切片 / MOWU JOURNAL</p><h1 id="journal-title">慢一点，<br/>日子会有<span className="heading-accent">回声。</span></h1><div className="hero-note"><span className="hero-note-line" aria-hidden="true"/><p className="intro">收集生活的细碎，记录成长的轨迹。<br/>关于热爱，关于创造，也关于平凡的一天。</p></div><a className="primary-button" href="#articles" onClick={onBrowse}>翻开我的日常 <Icon name="arrow" size={18}/></a><span className="hero-footnote">不赶路的时候，世界才有了细节。</span></div>
-    <figure className="journal-window"><div className="window-registration"><span>日常取景窗</span><span aria-hidden="true">↗</span></div><svg viewBox="0 0 360 420" role="img" aria-labelledby="window-title"><title id="window-title">一扇留给日常的窗：落日、山丘与正在生长的叶子</title><defs><clipPath id="journal-window-clip"><path d="M20 400V180a160 160 0 0 1 320 0v220Z"/></clipPath></defs><g clipPath="url(#journal-window-clip)"><path fill="var(--art-paper)" d="M0 0h360v420H0z"/><circle fill="var(--signal)" cx="225" cy="146" r="97"/><path d="M-35 292C50 247 93 253 149 279s129 46 245-31v181H-35Z" fill="var(--art-hill)"/><path d="M-35 352c106-95 161-57 224-23s114 21 201-22v122H-35Z" fill="var(--art-dark)"/><g fill="none" stroke="var(--art-line)" strokeWidth="1"><path d="M-20 331c110-83 160-54 223-22s120 17 181-29M-20 346c110-83 160-54 223-22s120 17 181-29M-20 361c110-83 160-54 223-22s120 17 181-29M-20 376c110-83 160-54 223-22s120 17 181-29"/></g><path d="M80 396c30-67 27-123 58-179" fill="none" stroke="var(--art-light)" strokeWidth="2"/><path d="M117 281c-40-12-57-44-49-66 29 5 48 29 49 66Zm10-35c6-37 26-55 53-55-1 30-23 49-53 55Zm-20 75c-41-1-63-19-67-47 28-4 56 14 67 47Z" fill="var(--art-light)"/><path d="M0 400h360" stroke="var(--art-line)"/></g><path d="M20 400V180a160 160 0 0 1 320 0v220" fill="none" stroke="currentColor" strokeWidth="1"/><path d="M0 400h360M10 180h20m300 0h20M180 10v20" stroke="currentColor" strokeWidth="1"/></svg><figcaption><span>给平凡，留一束光。</span><span className="window-seal">日常<br/>未完待续</span></figcaption></figure>
-  </section><section className="stats-row journal-colophon" aria-label="小站统计"><span className="colophon-heading">在这里，慢慢积累</span><div><strong>{stats.articles}</strong><span>篇记录</span></div><div><strong>{stats.comments}</strong><span>次交流</span></div><div><strong>{stats.users}</strong><span>位站员</span></div><a href="#/about">认识这个小站 <span aria-hidden="true">↗</span></a></section></>;
+const scene = useRef(null);
+const sceneVisible = useRef(true);
+const sceneTimer = useRef(null);
+const [sceneIndex, setSceneIndex] = useState(0);
+useEffect(() => {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const update = () => {
+    clearTimeout(sceneTimer.current);
+    if (scene.current) scene.current.dataset.visible = String(sceneVisible.current);
+    if (document.hidden || !sceneVisible.current || motion.matches) return;
+    sceneTimer.current = setTimeout(() => { setSceneIndex(index => (index + 1) % 3); update(); }, 18000);
+  };
+  const observer = new IntersectionObserver(([entry]) => { sceneVisible.current = entry.isIntersecting; update(); });
+  observer.observe(scene.current);
+  document.addEventListener('visibilitychange', update); motion.addEventListener('change', update); update();
+  return () => { observer.disconnect(); clearTimeout(sceneTimer.current); document.removeEventListener('visibilitychange', update); motion.removeEventListener('change', update); };
+}, []);
+return <><section className="hero-card journal-hero" aria-labelledby="journal-title">
+<div className="hero-copy"><p className="eyebrow">MOWU / 星间手记 · PERSONAL JOURNAL</p><h1 id="journal-title">在平凡日子里，<br/>收集一点<span className="heading-accent">星光。</span></h1><div className="hero-note"><span className="hero-note-line" aria-hidden="true"/><p className="intro">生活、热爱与创造，都有自己的轨道。<br/>这里存放我的文字，也欢迎你的到来。</p></div><a className="primary-button" href="#articles" onClick={onBrowse}>开始阅读 <Icon name="arrow" size={18}/></a><span className="hero-footnote">记录此刻，也望向更远的地方。</span></div>
+<figure ref={scene} className="cosmic-hero-scene" aria-label="星空中的带环行星与眨眼星星"><StellarSky/><div className="cosmic-orbit"/><div className="cosmic-planet"/><div className="cosmic-secondary" aria-hidden="true"><i key={sceneIndex} className={["celestial-sun","celestial-neutron","celestial-hole"][sceneIndex]}/></div><div className="cosmic-companion"><BlinkStar/></div></figure>
+</section><section className="stats-row journal-colophon" aria-label="小站统计"><span className="colophon-heading">星光有迹</span><div><strong>{stats.articles}</strong><span>篇记录</span></div><div><strong>{stats.comments}</strong><span>次交流</span></div><div><strong>{stats.users}</strong><span>位站员</span></div><a href="#/about">认识这个小站 ↗</a></section></>;
 }

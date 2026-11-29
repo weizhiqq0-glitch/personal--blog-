@@ -7,7 +7,11 @@ export function useSiteNavigation() {
   const [route, setRoute] = useState(currentRoute);
   const [introPhase, setIntroPhase] = useState(() => sessionStorage.getItem('mowu-swarm-seen') === 'yes' || currentRoute() !== '/' || localStorage.getItem('mowu-reduce-animation') === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'playing');
   useEffect(() => {
-    const navigate = () => { const next = currentRoute(); setRoute(next); if (next !== '/') setIntroPhase('done'); window.scrollTo({ top: 0 }); };
+    const navigate = () => {
+      const next = currentRoute(); setRoute(next); if (next !== '/') setIntroPhase('done');
+      // Native in-page anchors already scroll to their target. Reset only page routes.
+      if (next.startsWith('/')) window.scrollTo({ top: 0 });
+    };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);

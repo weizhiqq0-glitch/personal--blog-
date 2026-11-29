@@ -7,6 +7,7 @@ import jpegDecoder from '@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm';
 import webpDecoder from '@jsquash/webp/codec/dec/webp_dec.wasm';
 import { configureImageCodecs } from './image-codecs.mjs';
 
+
 configureImageCodecs({ jpeg: jpegDecoder, webp: webpDecoder });
 
 const handler = httpServerHandler({ port: 3000 });
@@ -34,7 +35,8 @@ if (env.DATABASE_URL) {
 }
 
 export default {
-  fetch(request, bindings, context) {
+  async fetch(request, bindings, context) {
+    if (new URL(request.url).pathname.startsWith('/api/rooms/')) return Response.json({error:'游戏仅限局域网，请在主机运行局域网游戏服务。'}, {status:503});
     if (!env.DATABASE_URL) return Response.json({ error: '后端尚未配置数据库' }, { status: 503 });
     return handler.fetch(request, bindings, context);
   },

@@ -55,10 +55,10 @@ test('Swarm 首页开场与原有交互', async t => {
   await t.test('桌面关键帧、自然结束与原有页面操作', async () => {
     const { page, errors } = await open();
     await page.locator('.swarm-intro').waitFor();
-    assert.equal(await page.locator('.swarm-intro__cursor').count(), 6);
-    await page.locator('.swarm-intro__media').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('.cosmic-intro .stellar-sky i').count(), 20);
+    await page.locator('.cosmic-intro-star').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.layout').getAttribute('inert'), '');
-    await page.locator('.swarm-intro__hero h1').waitFor({ state: 'visible' });
+    await page.locator('.cosmic-intro-star .star-eyes').waitFor({ state: 'visible' });
     if (process.env.BLOG_SWARM_SCREENSHOT_DIR) {
       await page.waitForTimeout(1650);
       await page.screenshot({ path: join(process.env.BLOG_SWARM_SCREENSHOT_DIR, 'swarm-desktop.png') });
@@ -78,8 +78,8 @@ test('Swarm 首页开场与原有交互', async t => {
 
   await t.test('手机开场可见，完成后不妨碍首页操作', async () => {
     const { page, errors } = await open({ width: 390, height: 844 });
-    await page.locator('.swarm-intro__media').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('.swarm-intro__cursor:visible').count(), 4);
+    await page.locator('.cosmic-intro-star').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('.cosmic-intro-star .blink-star:visible').count(), 1);
     if (process.env.BLOG_SWARM_SCREENSHOT_DIR) {
       await page.waitForTimeout(1650);
       await page.screenshot({ path: join(process.env.BLOG_SWARM_SCREENSHOT_DIR, 'swarm-mobile.png') });
@@ -93,8 +93,8 @@ test('Swarm 首页开场与原有交互', async t => {
 
   await t.test('320px 小屏开场元素不超出视口', async () => {
     const { page, errors } = await open({ width: 320, height: 568 });
-    await page.locator('.swarm-intro__media').waitFor({ state: 'visible' });
-    const bounds = await page.locator('.swarm-intro__scene, .swarm-intro__nav, .swarm-intro__hero, .swarm-intro__media, .swarm-intro__stats, .swarm-intro__card').evaluateAll(nodes => nodes.map(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right }; }));
+    await page.locator('.cosmic-intro-star').waitFor({ state: 'visible' });
+    const bounds = await page.locator('.swarm-intro__top, .cosmic-intro-core, .cosmic-intro-star').evaluateAll(nodes => nodes.map(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right }; }));
     assert.ok(bounds.every(rect => rect.left >= 0 && rect.right <= 320), JSON.stringify(bounds));
     await page.locator('.swarm-intro').waitFor({ state: 'detached', timeout: 6000 });
     assert.deepEqual(errors, []);
@@ -130,7 +130,7 @@ test('Swarm 首页开场与原有交互', async t => {
     const { page } = await open();
     await page.locator('.swarm-intro').waitFor();
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
-    assert.equal(await page.locator('.swarm-intro__cursor').first().evaluate(node => getComputedStyle(node).animationPlayState), 'paused');
+    assert.equal(await page.locator('.cosmic-intro-star > .blink-star').first().evaluate(node => getComputedStyle(node).animationPlayState), 'paused');
     await page.waitForTimeout(450);
     assert.equal(await page.locator('.swarm-intro').count(), 1);
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); });

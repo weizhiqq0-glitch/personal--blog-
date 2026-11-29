@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BlinkStar } from './BlinkStar';
 import { Icon } from './Icon';
 import { api } from './api';
 
@@ -86,13 +87,13 @@ export function AuthDialog({ mode, busy, error, onClose, onModeChange, onSubmit,
       <div className="auth-shell">
         <aside className="auth-art">
           <div className="art-brand"><span>✦</span> 我的小站</div>
-          <div className="night-scene"><div className="scene-stars" /><button type="button" className="scene-moon" aria-label="月亮" onClick={tapMoon} /><div className="scene-hill hill-back" /><div className="scene-hill hill-middle" /><div className="scene-hill hill-front" /><span className="scene-orbit orbit-one" /><span className="scene-orbit orbit-two" /></div>
+          <div className="night-scene"><div className="scene-stars" /><button type="button" className="scene-moon" aria-label="月亮" onClick={tapMoon}><BlinkStar /></button><div className="scene-hill hill-back" /><div className="scene-hill hill-middle" /><div className="scene-hill hill-front" /><span className="scene-orbit orbit-one" /><span className="scene-orbit orbit-two" /></div>
           <div className="art-caption"><span className="art-kicker">SOMEWHERE, SOMETHING</span><h2>把平凡的日子，<br />写成自己的故事。</h2><p>在这里相遇，也在文字里重逢。</p><div className="art-dots"><i /><i /><i /></div></div>
           <span className="art-index">随心记录 · 慢慢生长</span>
         </aside>
         <section className="auth-content">
           <button className="dialog-close" type="button" aria-label="关闭登录注册窗口" disabled={busy} onClick={onClose}><Icon name="close" /></button>
-          <div className="auth-wordmark"><button type="button" className="mobile-owner-moon" aria-label="月亮" onClick={tapMoon}>◯</button><span>✦</span> 很高兴遇见你</div>
+          <div className="auth-wordmark"><button type="button" className="mobile-owner-moon" aria-label="月亮" onClick={tapMoon}><BlinkStar /></button><span>✦</span> 很高兴遇见你</div>
           {!binding && !staffOnly && <div className="auth-tabs" aria-label="选择账号操作">
             <button type="button" aria-pressed={mode === 'login'} className={mode === 'login' ? 'active' : ''} disabled={disabled} onClick={() => { if (mode !== 'login') onModeChange('login'); }}>登录</button>
             <button type="button" aria-pressed={register} className={register ? 'active' : ''} disabled={busy} onClick={() => { if (!register) onModeChange('register'); }}>注册</button>

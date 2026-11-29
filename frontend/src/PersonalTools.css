@@ -1,0 +1,18 @@
+.personal-tool, .undercover-page { margin: 2rem 0 4rem; color: var(--ink); }
+.personal-tool h1, .undercover-page h1 { font-weight: 650; margin: 0 0 .65rem; }
+.personal-tool header p, .undercover-page header p { color: var(--muted); }
+.personal-grid { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); gap: 1rem; }
+.personal-tool .paper-card, .undercover-page .paper-card { background: var(--surface); color: var(--ink); margin: 0; min-width: 0; padding: 1.25rem; }
+.personal-list ul, .room-players { padding: 0; list-style: none; display: grid; gap: .5rem; }
+.personal-list li button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.personal-list [aria-current=true] { border-color: var(--accent); color: var(--accent); }
+.personal-editor form, .room-entry form { display: grid; gap: .8rem; }
+.personal-editor label, .personal-month label, .room-entry label { display: grid; gap: .35rem; }
+.personal-editor :is(input, textarea, select), .personal-month input, .room-entry input, .room-entry select { width: 100%; min-width:0; }
+.personal-editor textarea { resize: vertical; }
+.personal-month { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom:1rem; }
+.personal-month dl { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0; }
+.personal-month dd { margin: .25rem 0 0; font-weight: 600; }
+.personal-import { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.personal-tool .actions, .undercover-page .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 620px) { .personal-grid { grid-template-columns: 1fr; } }

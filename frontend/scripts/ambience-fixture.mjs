@@ -92,7 +92,10 @@ export async function ambienceFixture({baselineApp,petDiagnostics=false,trailDia
   }catch(error){await close();throw error;}
 }
 export async function showReviewPage(page,view){
-  if(view==='home'){await page.evaluate(()=>location.hash='/');await page.locator('.hero-card').waitFor();}
+  if(view==='home'){
+    await page.getByRole('navigation',{name:'主要导航'}).getByRole('link',{name:'首页',exact:true}).click();
+    await page.locator('.hero-card').waitFor();
+  }
   if(view==='list'){await page.evaluate(()=>location.hash='/archive');await page.locator('.archive-page').waitFor();}
   if(view==='detail'){
     await page.evaluate(()=>location.hash='/');await page.locator('.article-grid .read-button').first().click();await page.locator('.comment').waitFor();

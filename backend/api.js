@@ -71,6 +71,7 @@ function createApi(options) {
     res.status(204).end();
   });
   app.use('/api/auth', accounts.authRouter(authLimit, issueSession));
+  app.use('/api/personal', require('./personal-tools').createPersonalTools({ db, requireVerified: loginRequired }));
   const avatars = require('./avatars').createAvatars({ db, requireVerified: accounts.requireVerified, authLimit });
   app.use('/api/avatars', avatars);
   app.use('/api/management', accounts.requireStaff);

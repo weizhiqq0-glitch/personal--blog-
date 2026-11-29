@@ -8,7 +8,7 @@ const pixels=page=>page.locator('.cursor-trail').evaluate(c=>{
  for(let i=0;i<data.length;i+=4)if(data[i+3]>10){n++;for(let j=0;j<3;j++)sum[j]+=data[i+j];}
  return {n,rgb:sum.map(x=>x/n)};
 });
-async function move(page,{steps=12,delay=27,x=460,y=225,spacing=12}={}){
+async function move(page,{steps=12,delay=27,x=900,y=225,spacing=12}={}){
  for(let i=0;i<steps;i++){await page.mouse.move(x+i*spacing,y+Math.sin(i/2)*12);if(delay)await page.waitForTimeout(delay);}
 }
 test('昼夜鼠标微尘：真实页面、粒子边界和生命周期',async t=>{

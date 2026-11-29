@@ -43,6 +43,11 @@ export default function App() {
   usePresence(user);
   const [authMode, setAuthMode] = useState(null);
   const { route, introPhase, finishIntro, revealIntro } = useSiteNavigation();
+  useEffect(() => {
+    const update = () => document.querySelector('.journal')?.setAttribute('data-cosmic-paused', String(document.hidden));
+    update(); document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, [route]);
   const home = isHomeRoute(route);
   const listPage = isArticleListRoute(route);
   const [sessionAttempt, setSessionAttempt] = useState(0);
@@ -92,7 +97,7 @@ export default function App() {
       setAuthMode(result.user.needsContactVerification ? 'bind' : null); setMessage('登录成功，欢迎 ' + result.user.username);
     });
   }
-  const settingsProps = { user, theme, choose,
+  const settingsProps = { user, theme, choose, onLogin: () => showAuth('login'),
     onAvatarUpdated: version => setUser(current => current ? { ...current, avatarVersion: version } : current),
     onSaved: text => { sessionStorage.removeItem('blog-token'); setToken(''); setUser(null); setMessage(text); showAuth('login'); }
   };
@@ -101,16 +106,16 @@ export default function App() {
   if (isManagementRoute(route)) return <div className={dark ? 'page dark admin-page' : 'page admin-page'}>
     {sessionNotice}
     <DeferredPanel key={'admin:' + route}><AdminDashboard user={user} route={route} wallpaper={wallpaper} onLogin={() => showAuth('login')} /></DeferredPanel>
-    <RadialNav route={route} />
+    <RadialNav route={route} onNavigate={closePanels} />
     <SettingsDock key={'settings:' + route} {...settingsProps} />
     {authMode && <DeferredPanel key={authMode}><AuthDialog key={authMode} mode={authMode} staffOnly={isManagementRoute(route)} busy={busy} error={errors.auth} onClose={() => showAuth(null)} onModeChange={showAuth} onSubmit={authenticate} /></DeferredPanel>}
   </div>;
   return (
-    <main className={(dark ? 'page dark journal' : 'page journal') + (wallpaper.source ? ' has-wallpaper' : '') + (reader.detail ? ' is-reading' : '')}>
+    <main className={(dark ? 'page dark journal' : 'page journal') + (wallpaper.source ? ' has-wallpaper' : '') + (reader.detail ? ' is-reading' : '') + (introPhase !== 'done' ? ' cosmic-arriving' : '')}>
       <Wallpaper wallpaper={wallpaper} />
       <JournalAmbience dark={dark} active={introPhase === 'done'} />
       <CursorTrail dark={dark} active={introPhase === 'done' && !authMode} />
-      {introPhase !== 'done' && <SwarmIntroBoundary onFailure={finishIntro}><SwarmIntro stats={stats} firstArticle={articles[0]} onReveal={revealIntro} onDone={finishIntro} /></SwarmIntroBoundary>}
+      {introPhase !== 'done' && <SwarmIntroBoundary onFailure={finishIntro}><SwarmIntro onReveal={revealIntro} onDone={finishIntro} /></SwarmIntroBoundary>}
       <div className={'layout' + (introPhase === 'revealing' ? ' startup-reveal swarm-intro-reveal' : '')} inert={introPhase === 'playing'}>
         <a className="skip-link" href="#articles" onClick={event=>{event.preventDefault();document.querySelector(reader.detail?'.reading-page':home?'#articles':'.journal-content')?.focus();}}>跳到主要内容</a>
         <SiteHeader route={route} user={user} staff={staff} busy={busy} dark={dark} theme={theme} choose={choose} closePanels={closePanels} showAuth={showAuth} onLogout={()=>run(async()=>{
@@ -125,7 +130,7 @@ export default function App() {
         <div ref={panel} className="panel-anchor" />
         {authMode && <DeferredPanel key={authMode}><AuthDialog key={authMode} mode={authMode} busy={busy} error={errors.auth} onClose={() => showAuth(null)} onModeChange={showAuth} onSubmit={authenticate} initialEmail={authMode === 'bind' ? user?.contact?.value || '' : ''} /></DeferredPanel>}
         <section className="journal-content" tabIndex={-1}><DeferredPanel key={route}>
-        <SitePages route={route} user={user} articles={articles} openArticle={openArticle} theme={theme} choose={choose} onAvatarUpdated={version => setUser(current => ({ ...current, avatarVersion: version }))} onSaved={settingsProps.onSaved} onLogin={() => showAuth('login')} />
+        <SitePages route={route} user={user} token={token} articles={articles} openArticle={openArticle} theme={theme} choose={choose} onAvatarUpdated={version => setUser(current => ({ ...current, avatarVersion: version }))} onSaved={settingsProps.onSaved} onLogin={() => showAuth('login')} />
         </DeferredPanel></section>
         {home && <>
         <ArticleReader reader={reader} errors={errors} user={user} can={can} busy={busy} onLogin={() => showAuth('login')} />
@@ -135,7 +140,7 @@ export default function App() {
         <footer className="journal-footer"><a href="#/" onClick={closePanels}>mowu<span>的小站</span></a><p>生活没有标准答案，记录就是我的回答。</p><small>© {year} mowu · 用心记录每一天</small><a className="footer-top" href="#/" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>回到起点 ↑</a></footer>
       </div>
       {introPhase !== 'playing' && <SettingsDock key={route} {...settingsProps} />}
-      {introPhase !== 'playing' && <RadialNav route={route} />}
+      {introPhase !== 'playing' && <RadialNav route={route} onNavigate={closePanels} />}
       <Pet dark={dark} deferred={introPhase !== 'done'} hidden={!!authMode || ['/experience', '/settings', '/security', '/management', '/appearance'].includes(route)} />
     </main>
   );
