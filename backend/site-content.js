@@ -26,7 +26,7 @@ function createSiteContent({ db, requireVerified, requirePermission, authLimit }
     await init();
     res.json(await db.prepare('SELECT item_key,kind,title,content,url,image,created_at,updated_at FROM site_content WHERE kind=? ORDER BY created_at DESC LIMIT 200').all(req.params.kind));
   });
-  router.post('/:kind', requireVerified, requirePermission('site.manage'), authLimit, async (req, res) => {
+  router.post('/:kind', requireVerified, requirePermission('content.create'), authLimit, async (req, res) => {
     const value = validateContent(req.body, req.params.kind);
     if (!value) return res.status(400).json({ error: '请填写标题和内容；链接须为HTTPS，照片须有图片链接，音乐须有音频直链' });
     await init(); const key = randomBytes(16).toString('hex'), now = Date.now();
@@ -35,7 +35,7 @@ function createSiteContent({ db, requireVerified, requirePermission, authLimit }
     await db.prepare('INSERT INTO site_content(item_key,kind,title,content,url,image,author_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)').run(key, req.params.kind, value.title, value.content, value.url, value.image, req.user.id, now, now);
     res.status(201).json({ message: '内容已发布', key });
   });
-  router.patch('/:kind/:key', requireVerified, requirePermission('site.manage'), async (req, res) => {
+  router.patch('/:kind/:key', requireVerified, requirePermission('content.edit'), async (req, res) => {
     const value = validateContent(req.body, req.params.kind);
     if (!value || !/^[a-f0-9]{32}$/.test(req.params.key)) return res.status(400).json({ error: '内容格式不正确，链接须为HTTPS' });
     await init();
@@ -43,7 +43,7 @@ function createSiteContent({ db, requireVerified, requirePermission, authLimit }
     if (!result.changes) return res.status(404).json({ error: '内容不存在' });
     res.json({ message: '内容已更新' });
   });
-  router.delete('/:kind/:key', requireVerified, requirePermission('site.manage'), async (req, res) => {
+  router.delete('/:kind/:key', requireVerified, requirePermission('content.delete'), async (req, res) => {
     if (!/^[a-f0-9]{32}$/.test(req.params.key)) return res.status(404).json({ error: '内容不存在' });
     await init(); const result = await db.prepare('DELETE FROM site_content WHERE kind=? AND item_key=?').run(req.params.kind, req.params.key);
     if (!result.changes) return res.status(404).json({ error: '内容不存在' });

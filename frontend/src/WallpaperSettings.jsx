@@ -3,7 +3,8 @@ import { ImagePicker } from './ImagePicker';
 import { resizeImage } from './resizeImage';
 import './SiteSearch.css';
 
-export function WallpaperSettings({ wallpaper }) {
+export function WallpaperSettings({ wallpaper,user }) {
+  const can=k=>user?.role==='owner'||user?.permissions?.includes(k);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [kind, setKind] = useState('image');
@@ -64,7 +65,7 @@ export function WallpaperSettings({ wallpaper }) {
       <p className="muted admin-source-note">Wallpaper Engine 的图片可以上传；视频素材可托管后填写直链。Steam 创意工坊链接、场景包无法直接运行。</p>
     </section><div className="admin-appearance-states">
       <section className="admin-background-candidate" aria-label="待发布背景"><p className="admin-eyebrow">02 / 本机预览</p><h3>待发布预览</h3>
-        {draft ? <><p className="admin-preview-name">{draft.name}</p><p className="muted">尚未更改全站背景；修改直链输入后，需重新预览才会更新待发布素材。</p><div className="background-preview">{draft.kind === 'video' ? <video key={draft.source} src={draft.source} controls muted preload="metadata" /> : <img src={draft.source} alt="待发布背景预览" />}</div><div className="actions"><button className="primary-button" disabled={busy || !ready} onClick={publish}>确认发布背景</button><button disabled={busy} onClick={() => { setDraft(null); setMessage('已取消预览，全站背景未改变'); }}>取消预览</button></div></> : <p className="empty">尚无待发布素材。选择图片或预览直链后，可在这里核对并确认发布。</p>}
+        {draft ? <><p className="admin-preview-name">{draft.name}</p><p className="muted">尚未更改全站背景；修改直链输入后，需重新预览才会更新待发布素材。</p><div className="background-preview">{draft.kind === 'video' ? <video key={draft.source} src={draft.source} controls muted preload="metadata" /> : <img src={draft.source} alt="待发布背景预览" />}</div><div className="actions"><button className="primary-button" disabled={!can('appearance.edit')||busy||!ready} onClick={publish}>确认发布背景</button><button disabled={busy} onClick={() => { setDraft(null); setMessage('已取消预览，全站背景未改变'); }}>取消预览</button></div></> : <p className="empty">尚无待发布素材。选择图片或预览直链后，可在这里核对并确认发布。</p>}
       </section>
       <section className="admin-background-current" aria-label="已发布背景"><p className="admin-eyebrow">03 / 当前已发布配置</p><h3>已发布背景</h3>
         {read.loading && <p role="status">{read.known ? '正在刷新背景配置，预览为上次成功结果…' : '尚未取得背景配置，正在读取…'}</p>}
@@ -72,7 +73,7 @@ export function WallpaperSettings({ wallpaper }) {
         {!ready && <p className="muted">请先刷新确认配置；可以继续本机预览或取消，暂不能发布或恢复默认。</p>}
         {wallpaper.retry && <button disabled={read.loading || read.saving || busy} onClick={wallpaper.retry}>{read.error ? '重试读取' : '刷新配置'}</button>}
         {wallpaper.source ? <><p>{ready ? '当前背景：' : '上次成功读取的背景：'}{wallpaper.value.kind === 'video' ? '动态视频' : '图片'}</p><div className="background-preview">{wallpaper.value.kind === 'video' ? <video src={wallpaper.source} controls muted preload="metadata" /> : <img src={wallpaper.source} alt="当前全站背景预览" />}</div></> : <>{wallpaper.value ? <p className="empty">{ready ? '当前未设置自定义背景，使用全站默认外观。' : '上次成功读取时未设置自定义背景，当前配置待确认。'}</p> : !read.loading && !read.error && <p className="empty" role="status">尚未取得背景配置，暂不能确认已发布状态。</p>}</>}
-        <p className="muted">恢复默认将移除已发布的自定义背景，并清除未发布预览；不会删除其他图片资源。</p><button className="danger" disabled={busy || !ready || !wallpaper.source} onClick={reset}>恢复默认背景</button>
+        <p className="muted">恢复默认将移除已发布的自定义背景，并清除未发布预览；不会删除其他图片资源。</p><button className="danger" disabled={busy || !ready || !wallpaper.source||!can('appearance.reset')} onClick={reset}>恢复默认背景</button>
       </section>
     </div></div>
   </section>;

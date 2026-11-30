@@ -10,7 +10,7 @@ const require=createRequire(import.meta.url);
 const {createApp}=require('../../backend/app');
 const {makePng,png}=require('../../backend/test/image-fixtures');
 const {chromium}=await import(process.env.BLOG_TEST_PLAYWRIGHT_MODULE||'playwright');
-export async function ambienceFixture({baselineApp,petDiagnostics=false,trailDiagnostics=false}={}){
+export async function ambienceFixture({baselineApp,baselineRoot,headless=true,petDiagnostics=false,trailDiagnostics=false}={}){
   const cleanup=[];
   const close=async()=>{for(const fn of cleanup.reverse())await fn();};
   try{
@@ -25,6 +25,7 @@ export async function ambienceFixture({baselineApp,petDiagnostics=false,trailDia
     const server=app.listen(0,'127.0.0.1');await once(server,'listening');cleanup.push(()=>new Promise(done=>server.close(done)));
     const root=fileURLToPath(new URL('..',import.meta.url)),appPath=resolve(root,'src/App.jsx').replaceAll('\\','/');
     const plugins=baselineApp?[{name:'isolated-stage9-before',enforce:'pre',async load(id){if(id.split('?')[0].replaceAll('\\','/')===appPath)return readFile(baselineApp,'utf8');}}]:[];
+    if(baselineRoot)plugins.push({name:'isolated-unified-before',enforce:'pre',async load(id){const path=id.split('?')[0].replaceAll('\\','/'),prefix=resolve(root).replaceAll('\\','/')+'/src/';if(path.startsWith(prefix))return readFile(join(baselineRoot,'frontend/src',path.slice(prefix.length)),'utf8');}});
     // Test-only observation of the real L2D instance. This plugin is never part
     // of dev/production configuration and does not stub the model or rendering.
     if(petDiagnostics)plugins.push({name:'isolated-pet-observer',enforce:'pre',transform(code,id){
@@ -45,7 +46,7 @@ export async function ambienceFixture({baselineApp,petDiagnostics=false,trailDia
     // list. Its local proxy uses that API's allowed dev origin for POSTs.
     const vite=await createServer({root,plugins,cacheDir,mode:'localpreview',logLevel:'error',server:{host:'127.0.0.1',port:0,proxy:{'/api':{target:'http://127.0.0.1:'+server.address().port,headers:{Origin:'http://127.0.0.1:5173'}}}}});
     cleanup.push(()=>vite.close());await vite.listen();const base='http://127.0.0.1:'+vite.httpServer.address().port;
-    const browser=await chromium.launch({headless:true,channel:process.env.BLOG_TEST_BROWSER_CHANNEL||'msedge'});cleanup.push(()=>browser.close());
+    const browser=await chromium.launch({headless,channel:process.env.BLOG_TEST_BROWSER_CHANNEL||'msedge'});cleanup.push(()=>browser.close());
     // A real, small locally encoded PNG. It is served only by the browser fixture.
     const width=360,height=160,raw=Buffer.alloc((width*4+1)*height);
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -88,7 +89,7 @@ export async function ambienceFixture({baselineApp,petDiagnostics=false,trailDia
       await page.goto(base+'/#/');await page.locator('.article-grid').waitFor();await page.evaluate(()=>document.fonts.ready);
       return {context,page,failures,requests,environmentNotices};
     }
-    return {open,close,base};
+    return {open,close,base,db};
   }catch(error){await close();throw error;}
 }
 export async function showReviewPage(page,view){

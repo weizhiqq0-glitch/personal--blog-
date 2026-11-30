@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 
-export function AdminComments() {
+export function AdminComments({user}) {
   const [items, setItems] = useState([]); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -34,5 +34,5 @@ export function AdminComments() {
   }
   return <><div className="admin-section-heading"><div><p className="admin-eyebrow">内容管理 / 评论</p><h2>评论管理</h2><p className="muted">显示最近200条评论。按作者与文章查看讨论，删除前请核对正文。</p></div></div>
     {loading && <p className="admin-read-status" role="status">正在加载列表…</p>}{loadError && <div className="notice error" role="alert">列表读取失败：{loadError}。已有数据可能未更新。<button type="button" disabled={loading} onClick={() => load()}>重试加载</button></div>}{error && <p className="notice error">{error}</p>}
-    <div className="admin-comment-list">{items.map(item => <article className="feedback-item admin-comment" key={item.id}><header className="admin-comment-meta"><strong>{item.username}</strong><small>评论于 <span>{item.article_title}</span></small></header><p className="admin-comment-body">{item.content}</p><footer className="admin-comment-actions"><button disabled={busy} className="danger" onClick={() => remove(item.id)}>删除评论</button></footer></article>)}</div>{!loading && !loadError && !items.length && <p className="empty admin-empty">暂无评论。</p>}</>;
+    <div className="admin-comment-list">{items.map(item => <article className="feedback-item admin-comment" key={item.id}><header className="admin-comment-meta"><strong>{item.username}</strong><small>评论于 <span>{item.article_title}</span></small></header><p className="admin-comment-body">{item.content}</p><footer className="admin-comment-actions"><button disabled={busy||!user?.permissions?.includes('comment.delete')} className="danger" onClick={() => remove(item.id)}>删除评论</button></footer></article>)}</div>{!loading && !loadError && !items.length && <p className="empty admin-empty">暂无评论。</p>}</>;
 }

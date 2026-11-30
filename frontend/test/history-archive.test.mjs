@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile,mkdtemp,mkdir,writeFile,cp} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {verifyArchive,digest,check} from '../../scripts/check-history.mjs';
+const archive=JSON.parse(await readFile(new URL('../src/history-archive.json',import.meta.url),'utf8'));
+test('正式历史前缀不可改删重排，合法追加与更正可行',()=>{assert.equal(verifyArchive(archive,archive).events,8);for(const change of [x=>x.pop(),x=>x.reverse(),x=>x[0].title='changed',x=>x[1].id=x[0].id]){const copy=structuredClone(archive);change(copy);assert.throws(()=>verifyArchive(copy,archive));}const body={id:'correction-test',type:'correction',corrects:archive[0].id,description:'更正测试，只在内存',archivedAt:new Date().toISOString(),previous:archive.at(-1).hash};assert.equal(verifyArchive([...archive,{...body,hash:digest(body)}],archive).events,9);});
+test('归档资源字节哈希和独立前缀校验',async()=>{const result=await check();assert.equal(result.events,8);});
+test('实际发布门禁拒绝被改图像与重算哈希的历史改写',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'mowu-history-gate-'));await mkdir(join(root,'frontend/src'),{recursive:true});await cp(new URL('../public/history/',import.meta.url),join(root,'frontend/public/history'),{recursive:true});
+ const pin=await readFile(new URL('../src/history-pin.json',import.meta.url));await writeFile(join(root,'frontend/src/history-pin.json'),pin);const trusted=join(root,'independent.json');await writeFile(trusted,JSON.stringify(archive));const file=join(root,'frontend/src/history-archive.json');await writeFile(file,JSON.stringify(archive));assert.equal((await check({root,trusted})).events,8);
+ const copy=structuredClone(archive);copy[0].title='forged';for(let i=0;i<copy.length;i++){copy[i].previous=i?copy[i-1].hash:'GENESIS';const {hash:_hash,...body}=copy[i];copy[i].hash=digest(body);}await writeFile(file,JSON.stringify(copy));await assert.rejects(check({root,trusted}),/modified/);
+ await writeFile(file,JSON.stringify(archive));await writeFile(join(root,'frontend/public/history/journal.png'),'invalid');await assert.rejects(check({root,trusted}),/image modified/);
+ console.log('门禁拒绝证据目录（保留）：'+root);
+});

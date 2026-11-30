@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import { contentKinds } from './contentKinds';
 import './SiteSearch.css';
-const pages=[['/','首页'],['/archive','文章归档'],['/daily','每日60s 新闻'],['/github','GitHub 开源精选'],['/github-search','GitHub 仓库搜索'],['/tools','工具箱 文件转换'],['/tools/notes','记事本 笔记'],['/tools/ledger','轻量记账 收支'],['/folia','Folia 音乐播放器 歌词'],['/members','站员'],['/feedback','问题反馈'],['/settings','用户设置 头像 密码'],['/playground','游乐场 AI游戏'],['/playground/undercover','谁是卧底 局域网游戏'],...Object.entries(contentKinds).map(([key,value])=>['/'+key,value.title])];
+const pages=[['/','首页'],['/archive','文章归档'],['/daily','每日60s 新闻'],['/github','GitHub 开源精选'],['/github-search','GitHub 仓库搜索'],['/tools','工具箱 文件转换'],['/tools/notes','记事本 笔记'],['/tools/ledger','轻量记账 收支'],['/folia','Folia 音乐播放器 歌词'],['/members','站员'],['/feedback','问题反馈'],['/settings','用户设置 头像 密码'],['/history','成长历程 世界树 星图'],['/playground','游乐场 AI游戏'],['/playground/undercover','谁是卧底 局域网游戏'],...Object.entries(contentKinds).map(([key,value])=>['/'+key,value.title])];
 export function SiteSearch({ openArticle }) {
   const [query,setQuery]=useState(''),[results,setResults]=useState([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const [attempt,setAttempt]=useState(0);

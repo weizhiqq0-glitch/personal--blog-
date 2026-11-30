@@ -9,7 +9,7 @@ function UserEditor({ account, labels, disabled, save }) {
   function submit(event) {
     event.preventDefault();
     if (disabled) return;
-    const body = { role, permissions: { ...permissions } };
+    const body = { role, permissions: { ...permissions },version:account.authorizationVersion };
     const state = value => value === undefined ? '默认（沿用身份与全局规则）' : value ? '允许' : '禁止';
     const changes = Object.entries(labels).filter(([key]) => account.overrides[key] !== body.permissions[key]).map(([key, label]) => label + '：' + state(account.overrides[key]) + ' → ' + state(body.permissions[key]));
     if (account.role !== body.role) changes.unshift('身份：' + roleNames[account.role] + ' → ' + roleNames[body.role]);
@@ -33,7 +33,7 @@ export function ManagementPanel({ user, onClose, showBudget = true }) {
   const [message, setMessage] = useState('');
   const pending = useRef(false);
   const owner = user.role === 'owner';
-  const listUsers = owner || user.permissions.includes('user.ban');
+  const listUsers = owner || user.permissions.includes('user.view');
   const listVisitors = user.permissions.includes('visitor.ban');
   const active = useRef(false), reads = useRef({});
   const [loading, setLoading] = useState({ users: true, visitors: true });
@@ -83,15 +83,15 @@ export function ManagementPanel({ user, onClose, showBudget = true }) {
     const reason = banned ? window.prompt('封禁 ' + target + ' 的原因（可留空，最多200字）', '') : '';
     if (reason === null) return;
     if (reason.length > 200) { setError('封禁原因最多200字'); return; }
-    update(path, { banned, reason }, (banned ? '高风险操作：封禁' : '确认解除封禁') + '\n目标：' + target + '\n' + (banned ? (visitor ? '此浏览器访客将被限制访问；清除浏览器数据可能产生新标识。' : '账号将被限制访问，现有登录会话将失效。') + '\n原因：' + (reason || '未填写') : '恢复该对象原有访问能力；不会恢复已失效的登录会话，也不会更改角色与权限。') + '\n确认执行？');
+    update(path, { banned, reason,...(!visitor?{version:accounts.find(a=>path.includes('/'+a.id+'/'))?.authorizationVersion}:{}) }, (banned ? '高风险操作：封禁' : '确认解除封禁') + '\n目标：' + target + '\n' + (banned ? (visitor ? '此浏览器访客将被限制访问；清除浏览器数据可能产生新标识。' : '账号将被限制访问，现有登录会话将失效。') + '\n原因：' + (reason || '未填写') : '恢复该对象原有访问能力；不会恢复已失效的登录会话，也不会更改角色与权限。') + '\n确认执行？');
   }
   return <section className="article-card panel management-panel" aria-label="账号管理">
     <div className="section-heading admin-section-heading"><div><p className="eyebrow admin-eyebrow">{owner ? '站主控制台' : '站点管理'}</p><h2>账号与访问管理</h2></div><button onClick={onClose}>返回首页</button></div>
     {error && <div className="notice error" role="alert">{error}</div>}{message && <div className="notice" role="status">{message}</div>}
     {owner && showBudget && <EmailBudget />}
     {listUsers && <section className="admin-account-section" aria-label="账号列表"><h3>账号</h3>{loading.users && <p role="status">正在加载账号…</p>}{readErrors.users && <div className="notice error" role="alert">账号读取失败：{readErrors.users}。已有数据可能未更新。<button disabled={loading.users || busy} onClick={() => loadOne('users')}>重试账号</button></div>}{!loading.users && !readErrors.users && !accounts.length && <p className="empty">暂无账号。</p>}<p className="muted">站主可授权或限制其他账号；管理员只能封禁或解封普通用户。</p>
-      {accounts.map(account => <article className="management-row" key={account.id}><div className="admin-account-details"><div className="admin-account-identity"><strong>{account.username}</strong><span className="role-badge">{roleNames[account.role]}</span><span className="admin-account-state">{account.verified ? '已验证' : '待验证'} · {account.banned ? '已封禁' : '正常'}</span></div><p className="admin-account-contact">联系信息：{account.contact || '尚未绑定邮箱'}</p>{owner && <p className="muted">上次成功登录：{account.lastLogin ? new Date(account.lastLogin.time).toLocaleString('zh-CN') + ' · ' + account.lastLogin.device : '暂无记录（更新后开始记录）'}</p>}{account.banReason && <p className="muted">原因：{account.banReason}</p>}</div>
-        {account.id !== user.id && account.role !== 'owner' && (owner || account.role === 'user') && <button className={account.banned ? '' : 'danger'} disabled={busy} onClick={() => ban('/management/users/' + account.id + '/ban', !account.banned, account.username + '（ID ' + account.id + '）')}>{account.banned ? '解除封禁' : '封禁账号'}</button>}
+      {accounts.map(account => <article className="management-row" key={account.id}><div className="admin-account-details"><div className="admin-account-identity"><strong>{account.username}</strong><span className="role-badge">{roleNames[account.role]}</span><span className="admin-account-state">{account.verified ? '已验证' : '待验证'} · {account.banned ? '已封禁' : '正常'}</span></div>{owner&&<p className="admin-account-contact">联系信息：{account.contact || '尚未绑定邮箱'}</p>}{owner && <p className="muted">上次成功登录：{account.lastLogin ? new Date(account.lastLogin.time).toLocaleString('zh-CN') + ' · ' + account.lastLogin.device : '暂无记录（更新后开始记录）'}</p>}{owner&&<details><summary>有效权限与来源</summary><ul>{Object.entries(account.permissionSources||{}).map(([k,v])=><li key={k}>{labels[k]}：{v.allowed?'允许':'拒绝'} · {v.source}</li>)}</ul></details>}{account.banReason && <p className="muted">原因：{account.banReason}</p>}</div>
+        {account.id !== user.id && account.role !== 'owner' && (owner || (user.permissions.includes('user.ban')&&account.role === 'user')) && <button className={account.banned ? '' : 'danger'} disabled={busy} onClick={() => ban('/management/users/' + account.id + '/ban', !account.banned, account.username + '（ID ' + account.id + '）')}>{account.banned ? '解除封禁' : '封禁账号'}</button>}
         {owner && account.role !== 'owner' && <UserEditor key={account.id + account.role + JSON.stringify(account.overrides)} account={account} labels={labels} disabled={busy} save={(body, confirmation) => update('/management/users/' + account.id, body, confirmation)} />}
       </article>)}
     </section>}

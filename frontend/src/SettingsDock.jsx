@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { UserSettings } from './UserSettings';
 
-function SettingsOverlay({ onClose, ...settings }) {
+export function SettingsOverlay({ onClose, ...settings }) {
   const dialog = useRef(null);
   const timer = useRef(null);
   const [closing, setClosing] = useState(false);

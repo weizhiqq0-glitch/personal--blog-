@@ -20,6 +20,10 @@ for (const engine of ['sqlite', 'pglite']) test(engine + '：阶段16高风险�
   const app = createApp({ database: db, origins: 'http://risk.invalid', authLimit(req, res, next) { next(); } });
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => new Promise(resolve => server.close(resolve)));
   async function call(path, name = 'owner', method = 'GET', body, headers = {}) {
+    if(path==='/management/role-policy'&&method==='PUT'&&body){const current=await call(path,name);body={...body,version:current.data.version};}
+    // V2 writes explicitly bind confirmation to the current authorization revision.
+    if(body&&/^\/management\/users\/\d+(\/ban)?$/.test(path)&&['PATCH','POST'].includes(method)&&body.version===undefined){let row;try{row=await db.prepare('SELECT MAX(version) AS n FROM authorization_revisions WHERE subject=?').get('user:'+path.split('/')[3]);}catch(e){if(!/does not exist|no such table/.test(e.message))throw e;}body={...body,version:Number(row?.n||0)};}
+
     const res = await fetch('http://127.0.0.1:' + server.address().port + '/api' + path, { method, headers: { 'Content-Type': 'application/json', ...(name ? { Authorization: 'Bearer risk-' + name } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: res.status, data: res.status === 204 ? null : await res.json() };
   }

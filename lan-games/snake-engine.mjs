@@ -71,5 +71,5 @@ export function tickSnake(room,now=Date.now(),random=Math.random){
  room.food=room.food.filter(f=>!eaten.has(cell(f)));for(const p of room.players)if(!p.alive)p.body=[];
  replenishFood(room,random);finish(room);return true;
 }
-export function snakeView(room,id){return {code:room.code,host:room.host,limit:room.limit,phase:room.phase,width:WIDTH,height:HEIGHT,stepMs:STEP_MS,tick:room.tick,round:room.round,food:room.food,result:room.result,self:id,
+export function snakeView(room,id){return {code:room.code,host:room.host,limit:room.limit,private:!!room.private,phase:room.phase,width:WIDTH,height:HEIGHT,stepMs:STEP_MS,tick:room.tick,round:room.round,food:room.food,result:room.result,self:id,
  players:room.players.map(({id,name,ready,online,alive,score,body,color,reason,departed})=>({id,name,ready,online,alive,score,body,color,reason,departed}))};}

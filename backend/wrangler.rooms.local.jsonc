@@ -1,0 +1,7 @@
+{
+  "name":"mowu-rooms-local",
+  "main":"undercover-room.mjs",
+  "compatibility_date":"2026-11-01",
+  "durable_objects":{"bindings":[{"name":"GAME_ROOMS","class_name":"UndercoverRoom"}]},
+  "migrations":[{"tag":"local-rooms-v1","new_sqlite_classes":["UndercoverRoom"]}]
+}

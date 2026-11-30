@@ -39,7 +39,7 @@ function createApi(options) {
   });
   const fail = (res, code, error) => res.status(code).json({ error });
   const loginRequired = accounts.requireVerified;
-  const adminRequired = accounts.requirePermission('article.manage');
+  const adminRequired = accounts.requirePermission('article.view');
   const attempts = new Map();
   function defaultAuthLimit(req, res, next) {
     const now = Date.now();
@@ -71,11 +71,11 @@ function createApi(options) {
     res.status(204).end();
   });
   app.use('/api/auth', accounts.authRouter(authLimit, issueSession));
-  app.use('/api/personal', require('./personal-tools').createPersonalTools({ db, requireVerified: loginRequired }));
+  app.use('/api/personal', require('./personal-tools').createPersonalTools({ db, requireVerified: loginRequired,requirePermission:accounts.requirePermission }));
   const avatars = require('./avatars').createAvatars({ db, requireVerified: accounts.requireVerified, authLimit });
   app.use('/api/avatars', avatars);
   app.use('/api/management', accounts.requireStaff);
-  const community = require('./community-admin').createCommunityAdmin({ db, requireVerified: accounts.requireVerified, requireStaff: accounts.requireStaff, requirePermission: accounts.requirePermission });
+  const community = require('./community-admin').createCommunityAdmin({ db,hydrateUser:accounts.hydrateUser, requireVerified: accounts.requireVerified, requireStaff: accounts.requireStaff, requirePermission: accounts.requirePermission });
   app.use('/api', community);
   app.use('/api/management', accounts.managementRouter(authLimit));
   const support = require('./support').createSupport({ db, requireVerified: accounts.requireVerified, requirePermission: accounts.requirePermission, authLimit });
@@ -129,7 +129,7 @@ function createApi(options) {
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000) return fail(res, 400, '页码无效');
     // Public directory deliberately selects no contact, password or device fields.
     const rows = await db.prepare("SELECT id,username,role FROM users WHERE banned=0 AND verified_at IS NOT NULL AND role IN ('owner','admin','user') ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,id LIMIT 61 OFFSET ?").all((page - 1) * 60);
-    res.json({ members: rows.slice(0, 60), hasMore: rows.length > 60 });
+    for(const row of rows)await accounts.hydrateUser(row);res.json({ members: rows.filter(r=>!r.banned).slice(0,60).map(({id,username,role})=>({id,username,role})), hasMore: rows.length > 60 });
   });
   const articleSelect = 'SELECT a.*,u.username AS author,(SELECT COUNT(*) FROM comments c WHERE c.article_id=a.id) AS comment_count FROM articles a JOIN users u ON u.id=a.author_id';
   // List responses need only a summary. Limit DB-to-Worker transfer, then retain
@@ -165,20 +165,20 @@ function createApi(options) {
     if (typeof title !== 'string' || !title.trim() || title.trim().length > 120 || typeof content !== 'string' || !content.trim() || content.length > 50000 || !Array.isArray(tags) || tags.length > 8 || tags.some(tag => typeof tag !== 'string' || !tag.trim() || tag.length > 20)) return null;
     return [title.trim(), content.trim(), JSON.stringify([...new Set(tags.map(tag => tag.trim()))])];
   }
-  app.post('/api/articles', adminRequired, async (req, res) => {
+  app.post('/api/articles', accounts.requirePermission('article.create'), async (req, res) => {
     const data = articleInput(req.body);
     if (!data) return fail(res, 400, '请填写标题和正文；标题最多120字、正文最多50000字、最多8个标签且每个不超过20字');
     const result = await db.prepare('INSERT INTO articles(title,content,tags,author_id) VALUES (?,?,?,?)').run(...data, req.user.id);
     res.status(201).json(serialize(await getArticle(Number(result.lastInsertRowid))));
   });
-  app.put('/api/articles/:id', adminRequired, async (req, res) => {
+  app.put('/api/articles/:id', accounts.requirePermission('article.edit'), async (req, res) => {
     if (!await getArticle(req.params.id)) return fail(res, 404, '文章不存在');
     const data = articleInput(req.body);
     if (!data) return fail(res, 400, '文章内容不符合长度或标签要求');
     await db.prepare("UPDATE articles SET title=?,content=?,tags=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(...data, req.params.id);
     res.json(serialize(await getArticle(req.params.id)));
   });
-  app.delete('/api/articles/:id', adminRequired, async (req, res) => {
+  app.delete('/api/articles/:id', accounts.requirePermission('article.delete'), async (req, res) => {
     const result = await db.prepare('DELETE FROM articles WHERE id=?').run(req.params.id);
     if (!result.changes) return fail(res, 404, '文章不存在');
     res.status(204).end();
@@ -199,7 +199,7 @@ function createApi(options) {
   app.delete('/api/comments/:id', loginRequired, async (req, res) => {
     const comment = await db.prepare('SELECT * FROM comments WHERE id=?').get(req.params.id);
     if (!comment) return fail(res, 404, '评论不存在');
-    if (!effectivePermissions(req.user).includes('comment.moderate') && comment.user_id !== req.user.id) return fail(res, 403, '只能删除自己的评论');
+    if (!effectivePermissions(req.user).includes('comment.delete') && comment.user_id !== req.user.id) return fail(res, 403, '只能删除自己的评论');
     await db.prepare('DELETE FROM comments WHERE id=?').run(req.params.id);
     res.status(204).end();
   });

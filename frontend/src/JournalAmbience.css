@@ -16,6 +16,7 @@
 .journal-ambience[data-night=false] .ambience-night *,.journal-ambience[data-night=true] .ambience-day *,
 .journal-ambience[data-paused=true] *,.journal-ambience[data-active=false] * { animation-play-state:paused; }
 .journal-ambience[data-active=false] .ambience-mode { opacity:0; }
+.journal-ambience[data-static=true] * { animation:none!important; }
 @keyframes ambience-fall {
   0% { transform:translate3d(0,0,0);opacity:0; }
   8% { opacity:.7; }
@@ -46,6 +47,6 @@
   .journal-ambience .ambience-right .ambience-streak { top:24%;left:calc(var(--ambience-edge)/2 - 40px);width:34px;animation-duration:43s;animation-delay:-40s; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .journal .journal-ambience { display:none; }
+  .journal .journal-ambience { display:block; }
   .journal-ambience * { animation:none!important;transition:none!important; }
 }

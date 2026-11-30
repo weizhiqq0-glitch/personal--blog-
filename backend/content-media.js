@@ -16,7 +16,7 @@ function createContentMedia({db,requireStaff,requirePermission,authLimit,ensureS
     const purpose=req.body?.purpose??'site';
     if(!['site','article'].includes(purpose))return res.status(400).json({error:'图片上传用途无效'});
     req.mediaPurpose=purpose;
-    return requirePermission(purpose==='article'?'article.manage':'site.manage')(req,res,next);
+    const rights=require('./permissions').effectivePermissions(req.user),needed=purpose==='article'?['article.create','article.edit']:['content.create','content.edit'];if(!needed.some(k=>rights.includes(k)))return res.status(403).json({error:'当前用途没有编辑权限'});return requirePermission('media.upload')(req,res,next);
   },authLimit,async(req,res)=>{
     let image;
     try{image=await validateImageData(req.body?.image);}catch(error){if(error.name==='ImageValidationError')return res.status(error.status||400).json({error:error.message});throw error;}

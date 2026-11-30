@@ -52,6 +52,9 @@ test(engine + '：验证码、站主边界、授权与封禁', async t => {
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = 'http://127.0.0.1:' + server.address().port + '/api';
   async function call(url, method = 'GET', body, token, visitor) {
+    // V2 writes explicitly bind confirmation to the current authorization revision.
+    if(body&&/^\/management\/users\/\d+(\/ban)?$/.test(url)&&['PATCH','POST'].includes(method)&&body.version===undefined){let row;try{row=await db.prepare('SELECT MAX(version) AS n FROM authorization_revisions WHERE subject=?').get('user:'+url.split('/')[3]);}catch(e){if(!/does not exist|no such table/.test(e.message))throw e;}body={...body,version:Number(row?.n||0)};}
+
     const res = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(visitor ? { 'X-Visitor-Token': visitor } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return { status: res.status, data: res.status === 204 ? null : await res.json() };
   }

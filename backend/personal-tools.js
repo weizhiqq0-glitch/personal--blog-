@@ -17,7 +17,7 @@ function entryFields(kind, input) {
   return { cents: input.cents, direction: input.direction, category: input.category.trim(), date: input.date, memo: input.memo };
 }
 
-function createPersonalTools({ db, requireVerified }) {
+function createPersonalTools({ db, requireVerified, requirePermission }) {
   const router = express.Router();
   let ready;
   function initialize() {
@@ -32,6 +32,7 @@ function createPersonalTools({ db, requireVerified }) {
 
   router.use(requireVerified);
   router.param('kind', (req, res, next, kind) => ['notes', 'ledger'].includes(kind) ? next() : res.sendStatus(404));
+  if(requirePermission)router.use('/:kind', (req,res,next)=>requirePermission('personal.'+req.params.kind)(req,res,next));
   router.param('entry', (req, res, next, entry) => uuid.test(entry) ? next() : res.sendStatus(404));
   router.get('/:kind', async (req, res) => {
     await initialize();

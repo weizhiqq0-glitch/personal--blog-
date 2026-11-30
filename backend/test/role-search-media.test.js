@@ -17,7 +17,7 @@ for(const engine of ['sqlite','postgres'])test(engine+'：统一权限、全文�
   await db.prepare('INSERT INTO articles(title,content,tags,author_id) VALUES (?,?,?,?)').run('小站记录','独特正文词 与 100%进度','["标签"]',1);
   const app=createApp({database:db,authLimit(req,res,next){next();}}),server=app.listen(0,'127.0.0.1');await once(server,'listening');
   async function call(path,role='owner',method='GET',body){const response=await fetch('http://127.0.0.1:'+server.address().port+'/api'+path,{method,headers:{'Content-Type':'application/json',...(role?{Authorization:'Bearer '+role+'-session'}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:(response.headers.get('content-type')||'').includes('json')?await response.json():await response.arrayBuffer()};}
-  const policy=enabled=>call('/management/role-policy','owner','PUT',{enabled});
+  const policy=async enabled=>call('/management/role-policy','owner','PUT',{enabled,version:(await call('/management/role-policy')).data.version});
   try{
     for(const role of ['admin','user',null]){assert.ok([401,403].includes((await call('/management/role-policy',role)).status));assert.ok([401,403].includes((await call('/management/role-policy',role,'PUT',{enabled:{'article.read':false,'comment.read':false,'comment.create':false}})).status));}
     assert.equal((await call('/management/role-policy')).data.enabled['comment.create'],true);

@@ -30,6 +30,7 @@ for (const engine of ['sqlite', 'pglite']) test(engine + '：文章前台阅读�
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   async function call(path, name = 'owner', method = 'GET', body, headers = {}) {
+    if(path==='/management/role-policy'&&method==='PUT'&&body){const current=await call(path,name);body={...body,version:current.data.version};}
     const response = await fetch('http://127.0.0.1:' + server.address().port + '/api' + path, {
       method, headers: { 'Content-Type': 'application/json', ...(name ? { Authorization: 'Bearer article-test-' + name } : {}), ...headers },
       ...(body ? { body: JSON.stringify(body) } : {}),

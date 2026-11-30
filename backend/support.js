@@ -28,11 +28,11 @@ function createSupport({ db, requireVerified, requirePermission, authLimit }) {
     res.status(201).json({ message: '反馈已提交，你可以在这里查看处理进度', key });
   });
   const managementRouter = express.Router();
-  managementRouter.get('/feedback', requireVerified, requirePermission('feedback.manage'), async (req, res) => {
+  managementRouter.get('/feedback', requireVerified, requirePermission('feedback.view'), async (req, res) => {
     await init();
     res.json(await db.prepare('SELECT f.*,u.username FROM feedback_reports f JOIN users u ON u.id=f.user_id ORDER BY f.created_at DESC LIMIT 200').all());
   });
-  managementRouter.patch('/feedback/:key', requireVerified, requirePermission('feedback.manage'), async (req, res) => {
+  managementRouter.patch('/feedback/:key', requireVerified, requirePermission('feedback.reply'), async (req, res) => {
     const { status, reply } = req.body || {};
     if (!/^[a-f0-9]{32}$/.test(req.params.key) || !['open', 'processing', 'resolved'].includes(status) || typeof reply !== 'string' || reply.length > 2000) return res.status(400).json({ error: '反馈状态或回复内容不正确' });
     await init();
@@ -40,7 +40,7 @@ function createSupport({ db, requireVerified, requirePermission, authLimit }) {
     if (!result.changes) return res.status(404).json({ error: '反馈不存在' });
     res.json({ message: '处理状态与回复已保存' });
   });
-  managementRouter.get('/comments', requireVerified, requirePermission('comment.moderate'), async (req, res) => {
+  managementRouter.get('/comments', requireVerified, requirePermission('comment.view'), async (req, res) => {
     res.json(await db.prepare('SELECT c.id,c.article_id,c.content,c.created_at,u.username,a.title AS article_title FROM comments c JOIN users u ON u.id=c.user_id JOIN articles a ON a.id=c.article_id ORDER BY c.id DESC LIMIT 200').all());
   });
   return { publicRouter, managementRouter, ensureReady: init };

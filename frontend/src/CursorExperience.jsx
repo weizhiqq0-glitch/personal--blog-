@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api';
+import {SunCycle} from './SunCycle';
+import {SakuraEdges} from './SakuraEdges';
+import {BlinkStar} from './BlinkStar';
+import {useScene} from './scene-context';
 import './CursorExperience.css';
 
 const colors = ['#ff719c', '#89a9ff', '#ffd875', '#75dfba', '#bd8bff', '#ffac78', '#6fdcf1', '#fb93dc'];
@@ -115,13 +119,11 @@ function ExperienceRun({ reduced }) {
     {error && <p className="cursor-source-note" role="status">{error}</p>}
   </div>;
 }
-export function CursorExperience() {
-  const [run, setRun] = useState(0);
-  const [reduced, setReduced] = useState(() => localStorage.getItem('mowu-reduce-animation') === 'yes' || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return <section className="experience-page"><p className="eyebrow">PLAY WITH COLOR</p><div className="section-heading"><div><h1>让灵感，有迹可循。</h1><p className="muted">彩色光标聚拢 → 框选内容 → 逐字浮现</p></div><button onClick={() => setRun(value => value + 1)}>重新体验 ↻</button></div>
-    <label className="motion-setting"><input type="checkbox" checked={reduced} onChange={event => { setReduced(event.target.checked); localStorage.setItem('mowu-reduce-animation', event.target.checked ? 'yes' : 'no'); setRun(value => value + 1); }} />减少动画，直接显示内容</label>
-    <ExperienceRun key={run} reduced={reduced} />
-  </section>;
+export function CursorExperience(){
+ const scene=useScene(),[selected,setSelected]=useState('classic'),[running,setRunning]=useState(false),[run,setRun]=useState(0);
+ const items=[['classic','经典实验 · 光标与内容入场'],['cycle','现行动效 · 太阳与黑洞'],['sakura','现行动效 · 樱花边缘'],['star','标志 · 眼睛星星']];
+ return <section className="experience-page"><p className="eyebrow">MOWU / 动效展厅</p><h1>让灵感，有迹可循。</h1><p>选择一个展项后再预览。停止或退出会清理展项，不改变真实场景时间、主题偏好和账号资料。</p><div className="experience-picker" aria-label="选择动效">{items.map(([id,title])=><button key={id} aria-pressed={id===selected} onClick={()=>{setRunning(false);setSelected(id);}}>{title}</button>)}</div><div className="actions"><button onClick={()=>{setRun(v=>v+1);setRunning(true);}}>预览</button><button disabled={!running} onClick={()=>setRunning(false)}>停止</button><button onClick={()=>{setRun(v=>v+1);setRunning(true);}}>重播</button><a href="#/" onClick={()=>setRunning(false)}>退出展厅</a></div><p role="status" className="experience-status">{running?'正在预览：':'静态缩略：'}{items.find(x=>x[0]===selected)[1]}</p><div className="experience-stage" data-running={running&&scene.visible}>
+ {running&&scene.visible?(selected==='classic'?<ExperienceRun key={run} reduced={scene.reduce}/>:selected==='cycle'?<SunCycle key={run}/>:selected==='sakura'?<SakuraEdges key={run}/>:<BlinkStar key={run}/>):<div className="experience-thumbnail" aria-label="动效静态缩略图"><span>✦</span><p>{items.find(x=>x[0]===selected)[1]}</p><p>点击预览开始</p></div>}</div></section>;
 }
 
 export function SiteLoader({ loading, onDone }) {

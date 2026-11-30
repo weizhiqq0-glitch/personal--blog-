@@ -1,4 +1,7 @@
 import { SiteHeader } from './SiteHeader';
+import {ScenePointer} from './ScenePointer';
+import {SunCycle} from './SunCycle';
+import {SceneTransfer} from './SceneTransfer';
 import { HomeHero } from './HomeHero';
 import { ArticleFeed } from './ArticleFeed';
 import { ArticleReader } from './ArticleReader';
@@ -21,7 +24,7 @@ import { usePresence } from './usePresence';
 import { useWallpaper } from './useWallpaper';
 import { BlogSidebar, BlogRightbar } from './BlogSidebars';
 import './BlogTheme.css';
-import { SettingsDock } from './SettingsDock';
+import { AvatarMenu } from './AvatarMenu';
 import { SwarmIntro, SwarmIntroBoundary } from './SwarmIntro';
 import { useSiteNavigation } from './useSiteNavigation';
 import { useArticleFeed } from './useArticleFeed';
@@ -35,7 +38,7 @@ export default function App() {
   usePageVisit();
   usePageTitle();
   useBlinkFavicon();
-  const { dark, theme, choose } = useTheme();
+  const { dark, theme, choose,reduce,low,visible:sceneVisible } = useTheme();
   const [keyword, setKeyword] = useState('');
   const [token, setToken] = useState(() => sessionStorage.getItem('blog-token') || '');
   const [user, setUser] = useState(null);
@@ -51,14 +54,15 @@ export default function App() {
   const home = isHomeRoute(route);
   const listPage = isArticleListRoute(route);
   const [sessionAttempt, setSessionAttempt] = useState(0);
+  useEffect(()=>{if(!token)return;const refresh=()=>{if(!document.hidden)setSessionAttempt(v=>v+1);};const timer=setInterval(refresh,60000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[token]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState({});
   const setModuleError = useCallback((module, value) => setErrors(current => ({ ...current, [module]: value })), []);
   const lock = useRef(false);
   const can = permission => user?.permissions?.includes(permission);
-  const admin = can('article.manage');
-  const staff = !user?.needsContactVerification && ['owner', 'admin'].includes(user?.role);
+  const staff = !user?.needsContactVerification && ['owner', 'admin'].includes(user?.role)&&can('admin.access');
+  const admin = staff&&can('article.view')&&can('article.create');
   const [year] = useState(() => new Date().getFullYear());
 
   const { articles, stats, loading, refresh } = useArticleFeed({ listPage, token, setModuleError });
@@ -107,18 +111,20 @@ export default function App() {
     {sessionNotice}
     <DeferredPanel key={'admin:' + route}><AdminDashboard user={user} route={route} wallpaper={wallpaper} onLogin={() => showAuth('login')} /></DeferredPanel>
     <RadialNav route={route} onNavigate={closePanels} />
-    <SettingsDock key={'settings:' + route} {...settingsProps} />
+    <div className="admin-account-top"><AvatarMenu user={user} staff={staff} busy={busy} showAuth={showAuth} settings={settingsProps} onLogout={()=>run(async()=>{await api('/auth/logout',{token,method:'POST'});sessionStorage.removeItem('blog-token');setToken('');setUser(null);},'session')}/></div>
     {authMode && <DeferredPanel key={authMode}><AuthDialog key={authMode} mode={authMode} staffOnly={isManagementRoute(route)} busy={busy} error={errors.auth} onClose={() => showAuth(null)} onModeChange={showAuth} onSubmit={authenticate} /></DeferredPanel>}
   </div>;
   return (
-    <main className={(dark ? 'page dark journal' : 'page journal') + (wallpaper.source ? ' has-wallpaper' : '') + (reader.detail ? ' is-reading' : '') + (introPhase !== 'done' ? ' cosmic-arriving' : '')}>
+    <main data-scene-paused={!sceneVisible||reduce||low} data-scene-quality={low?'low':'full'} className={(dark ? 'page dark journal' : 'page journal') + (wallpaper.source ? ' has-wallpaper' : '') + (reader.detail ? ' is-reading' : '') + (introPhase !== 'done' ? ' cosmic-arriving' : '')}>
       <Wallpaper wallpaper={wallpaper} />
       <JournalAmbience dark={dark} active={introPhase === 'done'} />
-      <CursorTrail dark={dark} active={introPhase === 'done' && !authMode} />
+      {(!home||reader.detail)&&<div className="scene-reading-anchor" aria-hidden="true"><SunCycle compact/></div>}
+      <SceneTransfer/>
+      <CursorTrail dark={dark} active={introPhase === 'done' && !authMode&&!reduce&&!low&&!route.includes('experience')} /><ScenePointer active={introPhase==='done'&&!authMode}/>
       {introPhase !== 'done' && <SwarmIntroBoundary onFailure={finishIntro}><SwarmIntro onReveal={revealIntro} onDone={finishIntro} /></SwarmIntroBoundary>}
       <div className={'layout' + (introPhase === 'revealing' ? ' startup-reveal swarm-intro-reveal' : '')} inert={introPhase === 'playing'}>
         <a className="skip-link" href="#articles" onClick={event=>{event.preventDefault();document.querySelector(reader.detail?'.reading-page':home?'#articles':'.journal-content')?.focus();}}>跳到主要内容</a>
-        <SiteHeader route={route} user={user} staff={staff} busy={busy} dark={dark} theme={theme} choose={choose} closePanels={closePanels} showAuth={showAuth} onLogout={()=>run(async()=>{
+        <SiteHeader route={route} user={user} staff={staff} busy={busy} dark={dark} theme={theme} choose={choose} closePanels={closePanels} showAuth={showAuth} settings={settingsProps} onLogout={()=>run(async()=>{
           try { await api('/auth/logout', { token, method: 'POST' }); } catch (e) { if (e.status !== 401) throw e; }
           sessionStorage.removeItem('blog-token'); setToken(''); setUser(null); setMessage('已退出登录');
         }, 'session')} />
@@ -139,7 +145,6 @@ export default function App() {
         <SiteStatus />
         <footer className="journal-footer"><a href="#/" onClick={closePanels}>mowu<span>的小站</span></a><p>生活没有标准答案，记录就是我的回答。</p><small>© {year} mowu · 用心记录每一天</small><a className="footer-top" href="#/" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>回到起点 ↑</a></footer>
       </div>
-      {introPhase !== 'playing' && <SettingsDock key={route} {...settingsProps} />}
       {introPhase !== 'playing' && <RadialNav route={route} onNavigate={closePanels} />}
       <Pet dark={dark} deferred={introPhase !== 'done'} hidden={!!authMode || ['/experience', '/settings', '/security', '/management', '/appearance'].includes(route)} />
     </main>

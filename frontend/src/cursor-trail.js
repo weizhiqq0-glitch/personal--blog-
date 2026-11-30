@@ -48,7 +48,7 @@ export function createCursorTrail(canvas){
       context.fillStyle=`rgb(${color.join(',')})`;context.beginPath();
       if(p.star&&dark){
         context.moveTo(x,y-radius*1.7);context.lineTo(x+radius*.42,y-radius*.42);context.lineTo(x+radius*1.7,y);context.lineTo(x+radius*.42,y+radius*.42);context.lineTo(x,y+radius*1.7);context.lineTo(x-radius*.42,y+radius*.42);context.lineTo(x-radius*1.7,y);context.lineTo(x-radius*.42,y-radius*.42);context.closePath();
-      }else context.ellipse(x,y,radius,radius*.72,p.rotation,0,Math.PI*2);
+      }else{context.ellipse(x,y,radius*1.15,radius*.65,p.rotation,0,Math.PI*2);}
       context.fill();
     }
     context.globalAlpha=1;
@@ -71,7 +71,7 @@ export function createCursorTrail(canvas){
     for(let i=0;i<count;i++){
       if(particles.length>=MAX_PARTICLES)particles.shift();
       const angle=Math.random()*Math.PI*2,speed=8+Math.random()*22;
-      particles.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,born:now,life:350+Math.random()*300,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed+4,size:1.2+Math.random()*1.6,alpha:.5+Math.random()*.22,color:Math.floor(Math.random()*4),star:Math.random()<.2,rotation:Math.random()*Math.PI});
+      particles.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*10,born:now,life:350+Math.random()*300,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed+4,size:1.8+Math.random()*2.0,alpha:.5+Math.random()*.22,color:Math.floor(Math.random()*4),star:Math.random()<.2,rotation:Math.random()*Math.PI});
     }
     if(!frame)frame=requestAnimationFrame(draw);
   }

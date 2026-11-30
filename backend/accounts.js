@@ -1,11 +1,12 @@
 const express = require('express');
 const { randomBytes, timingSafeEqual } = require('node:crypto');
 const { validateCredentials, tokenHash } = require('./security');
-const { PERMISSIONS, effectivePermissions, publicUser } = require('./permissions');
+const { PERMISSIONS, effectivePermissions, publicUser, permissionReport } = require('./permissions');
 const { createVerification, normalizeContact } = require('./verification');
 
 const { createMailBudget } = require('./mail-budget');
 function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash, ownerDeviceSetupHash, localDeviceEnrollment = false }) {
+  const authorization = require('./authorization-state').createAuthorizationState(db);
   const budget = createMailBudget(db, mailPolicy);
   const verification = createVerification(db, emailSender, budget);
   const userRights = ['article.read', 'comment.read', 'comment.create'];
@@ -13,10 +14,12 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
   async function rolePolicy() {
     if (!policyReady) policyReady = Promise.resolve(db.ready).then(() => db.prepare('CREATE TABLE IF NOT EXISTS role_policy(role TEXT PRIMARY KEY,permissions TEXT NOT NULL)').run()).catch(error => { policyReady = undefined; throw error; });
     await policyReady;
+    const revision = await authorization.latest('policy:user');
+    if (revision) return JSON.parse(revision.value);
     const row = await db.prepare("SELECT permissions FROM role_policy WHERE role='user'").get();
     return row ? JSON.parse(row.permissions) : Object.fromEntries(userRights.map(key => [key, true]));
   }
-  async function hydrateUser(user) { if (user?.role === 'user') user.rolePolicy = await rolePolicy(); return user; }
+  async function hydrateUser(user) { await authorization.hydrate(user); if (user?.role === 'user') user.rolePolicy = await rolePolicy(); return user; }
   let loginReady;
   function loginTable() {
     if (!loginReady) loginReady = Promise.resolve(db.ready).then(() => db.prepare('CREATE TABLE IF NOT EXISTS account_last_login(user_id INTEGER PRIMARY KEY,logged_at BIGINT NOT NULL,device TEXT NOT NULL)').run()).catch(error => { loginReady = undefined; throw error; });
@@ -61,15 +64,19 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
     next();
   }
   function requirePermission(permission) {
-    return (req, res, next) => {
-      if (!['article.read', 'comment.read', 'comment.create'].includes(permission) && req.user && !['owner', 'admin'].includes(req.user.role)) return fail(res, 403, '管理功能仅向站主和管理员开放');
+    return async (req, res, next) => {
+      if(!req.user&&!['article.read','comment.read'].includes(permission))return fail(res,401,'请先登录');
+      await hydrateUser(req.user);
+      if(req.user?.banned)return fail(res,403,'账号已停用');
+      if (!['article.read','comment.read','comment.create','personal.notes','personal.ledger'].includes(permission)&&req.user?.role!=='owner'&&!effectivePermissions(req.user).includes('admin.access'))return fail(res,403,'没有后台访问权限');
+      if (!['article.read', 'comment.read', 'comment.create','personal.notes','personal.ledger'].includes(permission) && req.user && !['owner', 'admin'].includes(req.user.role)) return fail(res, 403, '管理功能仅向站主和管理员开放');
       if (effectivePermissions(req.user).includes(permission)) return next();
       if (!req.user) return fail(res, 401, '请先登录');
       return fail(res, 403, req.user.verified_at ? '当前账号没有此操作权限' : '请先完成邮箱验证码绑定');
     };
   }
   function requireStaff(req, res, next) {
-    return requireVerified(req, res, () => ['owner', 'admin'].includes(req.user.role) ? next() : fail(res, 403, '管理后台仅向站主和管理员开放'));
+    return requireVerified(req, res, () => ['owner', 'admin'].includes(req.user.role) && effectivePermissions(req.user).includes('admin.access') ? next() : fail(res, 403, '管理后台仅向站主和管理员开放'));
   }
   function ownerOnly(req, res, next) {
     if (req.user?.role !== 'owner' || !req.user.verified_at) return fail(res, 403, '只有已验证的站主可以管理角色和授权');
@@ -106,7 +113,7 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
       if (!validEntry(req.body?.entryCode)) return fail(res, 401, '入口验证失效，请重新打开站主入口');
       const { username, password } = req.body || {};
       if (typeof username !== 'string' || username.length > 32 || typeof password !== 'string' || !password || password.length > 128) return fail(res, 401, '站主账号或密码错误');
-      const user = await db.prepare('SELECT * FROM users WHERE username=?').get(username);
+      const user = await hydrateUser(await db.prepare('SELECT * FROM users WHERE username=?').get(username));
       const matches = await passwords.verifyPassword(password, user?.password_hash || '00000000000000000000000000000000:' + '00'.repeat(64));
       if (!matches || user?.role !== 'owner' || user.banned) return fail(res, 401, '站主账号或密码错误');
       await recordLogin(req, user);
@@ -150,7 +157,7 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
       const { username, password } = req.body || {};
       // Existing longer passwords can still authenticate; newly set passwords are 6–14.
       if (typeof username !== 'string' || typeof password !== 'string' || username.length > 32 || password.length > 128 || !password) return fail(res, 401, '用户名或密码错误');
-      const user = await db.prepare('SELECT * FROM users WHERE username=?').get(username);
+      const user = await hydrateUser(await db.prepare('SELECT * FROM users WHERE username=?').get(username));
       const matches = await passwords.verifyPassword(password, user?.password_hash || '00000000000000000000000000000000:' + '00'.repeat(64));
       if (!user || !matches) return fail(res, 401, '用户名或密码错误');
       if (user.banned) return fail(res, 403, '此账号已被封禁，请联系站主');
@@ -209,15 +216,27 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
     const router = express.Router();
     router.param('id', (req, res, next, id) => /^[1-9]\d*$/.test(id) && Number(id) <= 2147483647 ? next() : fail(res, 404, '账号不存在'));
     router.use(requireVerified);
-    const canList = (req, res, next) => req.user.role === 'owner' || effectivePermissions(req.user).includes('user.ban') ? next() : fail(res, 403, '没有账号管理权限');
-    router.get('/role-policy', ownerOnly, async (req, res) => res.json({ permissions: Object.fromEntries(userRights.map(key => [key, PERMISSIONS[key]])), enabled: await rolePolicy() }));
+    const canList = (req, res, next) => req.user.role === 'owner' || effectivePermissions(req.user).includes('admin.access') && effectivePermissions(req.user).includes('user.view') ? next() : fail(res, 403, '没有账号管理权限');
+    router.get('/authorization/:role', ownerOnly, async(req,res)=>{
+      if(!['user','admin'].includes(req.params.role))return fail(res,404,'身份不存在');
+      const row=await authorization.latest('role:'+req.params.role);const sample=await hydrateUser({role:req.params.role,verified_at:'verified',permissions:'{}'});
+      res.json({role:req.params.role,version:Number(row?.version||0),defaults:row?JSON.parse(row.value):{},permissions:PERMISSIONS,effective:permissionReport(sample),affected:Number((await db.prepare('SELECT COUNT(*) AS n FROM users WHERE role=?').get(req.params.role)).n)});
+    });
+    router.put('/authorization/:role', ownerOnly, async(req,res)=>{
+      if(!['user','admin'].includes(req.params.role))return fail(res,404,'身份不存在');
+      const value=req.body?.defaults;if(!value||Array.isArray(value)||typeof value!=='object'||Object.entries(value).some(([k,v])=>!Object.hasOwn(PERMISSIONS,k)||typeof v!=='boolean'))return fail(res,400,'角色默认格式无效');
+      const row=await authorization.latest('role:'+req.params.role);try{const version=await authorization.write('role:'+req.params.role,req.body.version,row?JSON.parse(row.value):{},value,req.user.id,req.body.reason);res.json({version,defaults:value,message:'角色默认已更新，个人例外和全站硬限制保持优先顺序'});}catch(e){if(e.status)return fail(res,e.status,e.message);throw e;}
+    });
+    router.get('/authorization-events',ownerOnly,async(req,res)=>res.json(await authorization.events()));
+    router.get('/role-policy', ownerOnly, async (req, res) => res.json({ permissions: Object.fromEntries(userRights.map(key => [key, PERMISSIONS[key]])), enabled: await rolePolicy(), version:Number((await authorization.latest('policy:user'))?.version||0) }));
     router.put('/role-policy', ownerOnly, async (req, res) => {
       const value = req.body?.enabled;
       if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== userRights.length || userRights.some(key => typeof value[key] !== 'boolean') || Object.keys(value).some(key => !userRights.includes(key))) return fail(res, 400, '请提交完整的普通用户权限开关');
-      await rolePolicy();
-      await db.prepare("INSERT INTO role_policy(role,permissions) VALUES ('user',?) ON CONFLICT(role) DO UPDATE SET permissions=excluded.permissions").run(JSON.stringify(value));
+      let version;
+      try { version=await authorization.write('policy:user',req.body.version,await rolePolicy(),value,req.user.id,'普通用户全站硬限制'); }
+      catch(e){if(e.status)return fail(res,e.status,e.message);throw e;}
       await audit(req, 'role.permissions', 'user', value);
-      res.json({ message: '普通用户权限已更新，下一次请求立即生效', enabled: value });
+      res.json({ message: '普通用户权限已更新，下一次请求立即生效', enabled: value,version });
     });
     router.get('/device-status', ownerOnly, async (req, res) => {
       await securityTables();
@@ -254,30 +273,29 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
       await loginTable();
       const users = await db.prepare('SELECT id,username,role,contact_type,contact_value,verified_at,banned,ban_reason,permissions,created_at FROM users ORDER BY id DESC LIMIT 200').all();
       const policy = await rolePolicy();
-      users.forEach(user => { user.rolePolicy = policy; });
+      for(const user of users){await hydrateUser(user);user.rolePolicy=policy;}
       const logins = req.user.role === 'owner' ? await db.prepare('SELECT * FROM account_last_login').all() : [];
       res.json({ permissions: PERMISSIONS, users: users.map(user => ({ id: user.id, username: user.username, role: user.role, verified: !!user.verified_at, banned: !!user.banned, banReason: user.ban_reason,
-        contact: user.contact_value ? (req.user.role === 'owner' ? user.contact_value : user.contact_value[0] + '***@' + user.contact_value.split('@')[1]) : '',
+        ...(req.user.role==='owner'?{contact:user.contact_value||''}:{}),
         ...(req.user.role === 'owner' ? { lastLogin: (() => { const login = logins.find(item => item.user_id === user.id); return login ? { time: Number(login.logged_at), device: login.device } : null; })() } : {}),
-        overrides: JSON.parse(user.permissions || '{}'), permissions: effectivePermissions(user), created_at: user.created_at })) });
+        authorizationVersion:user.authorizationVersion,permissionSources:permissionReport(user),overrides: JSON.parse(user.permissions || '{}'), permissions: effectivePermissions(user), created_at: user.created_at })) });
     });
     router.patch('/users/:id', ownerOnly, async (req, res) => {
-      const target = await db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
+      const target = await hydrateUser(await db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id));
       if (!target) return fail(res, 404, '账号不存在');
       if (target.role === 'owner') return fail(res, 403, '站主身份不可通过此接口修改');
       const role = req.body?.role ?? target.role;
       const overrides = req.body?.permissions ?? JSON.parse(target.permissions || '{}');
       if (!['user', 'admin'].includes(role) || !overrides || Array.isArray(overrides) || typeof overrides !== 'object' || Object.entries(overrides).some(([key, value]) => !Object.hasOwn(PERMISSIONS, key) || typeof value !== 'boolean')) return fail(res, 400, '角色或授权内容不正确');
-      await db.prepare('UPDATE users SET role=?,permissions=? WHERE id=?').run(role, JSON.stringify(overrides), target.id);
-      await audit(req, 'user.permissions', target.id, { role, permissions: overrides });
+      try{await authorization.write('user:'+target.id,req.body.version,{role:target.role,permissions:JSON.parse(target.permissions||'{}'),banned:!!target.banned,reason:target.ban_reason||''},{role,permissions:overrides,banned:!!target.banned,reason:target.ban_reason||''},req.user.id,req.body.reason);}catch(e){if(e.status)return fail(res,e.status,e.message);throw e;}
       res.json({ message: '角色与权限已更新' });
     });
     router.post('/users/:id/ban', requirePermission('user.ban'), async (req, res) => {
-      const target = await db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id);
+      const target = await hydrateUser(await db.prepare('SELECT * FROM users WHERE id=?').get(req.params.id));
       if (!target) return fail(res, 404, '账号不存在');
       if (target.role === 'owner' || target.id === req.user.id || (req.user.role !== 'owner' && target.role !== 'user')) return fail(res, 403, '不能封禁自己、站主或同级及更高身份账号');
       if (typeof req.body?.banned !== 'boolean' || (req.body.reason !== undefined && (typeof req.body.reason !== 'string' || req.body.reason.length > 200))) return fail(res, 400, '封禁状态或原因不正确');
-      await db.prepare('UPDATE users SET banned=?,ban_reason=? WHERE id=?').run(req.body.banned ? 1 : 0, req.body.reason || '', target.id);
+      try{await authorization.write('user:'+target.id,req.body.version,{role:target.role,permissions:JSON.parse(target.permissions||'{}'),banned:!!target.banned,reason:target.ban_reason||''},{role:target.role,permissions:JSON.parse(target.permissions||'{}'),banned:req.body.banned,reason:req.body.reason||''},req.user.id,req.body.reason);}catch(e){if(e.status)return fail(res,e.status,e.message);throw e;}
       if (req.body.banned) await db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);
       await audit(req, 'user.ban', target.id, { banned: req.body.banned, reason: req.body.reason || '' });
       res.json({ message: req.body.banned ? '账号已封禁，登录会话已失效' : '账号已解除封禁' });

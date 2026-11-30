@@ -18,6 +18,7 @@ const asDraft = (entry, notes) => notes ? entry : { ...entry, amount: currency(e
 export function PersonalTools({ kind, user, token, onLogin }) {
   const fieldId = useId();
   const notes = kind === 'notes', title = notes ? '记事本' : '轻量记账', scope = user?.id || 'guest';
+  const denied=user&&!user.needsContactVerification&&!user.permissions?.includes(notes?'personal.notes':'personal.ledger');
   const store = useMemo(() => entryStore(kind, user?.id, token), [kind, user?.id, token]);
   const [entries, setEntries] = useState(null), [guests, setGuests] = useState([]);
   const [draft, setDraft] = useState(null), [dirty, setDirty] = useState(false);
@@ -35,7 +36,7 @@ export function PersonalTools({ kind, user, token, onLogin }) {
     const controller = new AbortController(), instance = {};
     lifetime.current = instance;
     async function read() {
-      if ((token && !user) || user?.needsContactVerification) return;
+      if ((token && !user) || user?.needsContactVerification || denied) return;
       try {
         const saved = await store.list(controller.signal);
         const recovered = await draftEntries(kind, scope).catch(() => { if (lifetime.current === instance) setDraftError('无法读取本机未同步草稿，请勿清除站点数据。'); return []; });
@@ -49,7 +50,7 @@ export function PersonalTools({ kind, user, token, onLogin }) {
     }
     void read();
     return () => { lifetime.current = null; controller.abort(); };
-  }, [store, kind, scope, user, token, attempt]);
+  }, [store, kind, scope, user, token, attempt,denied]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -162,6 +163,7 @@ export function PersonalTools({ kind, user, token, onLogin }) {
   }
   if (token && !user) return <section className="personal-tool"><h1>{title}</h1><p role="status">正在确认账号，请稍候…</p></section>;
   if (user?.needsContactVerification) return <section className="personal-tool"><h1>{title}</h1><p>验证邮箱后可使用账号同步。</p></section>;
+  if (denied) return <section className="personal-tool"><h1>{title}</h1><p role="status">当前账号未获此工具权限，已有个人数据保持保留。</p></section>;
   const shown = entries?.filter(entry => notes || entry.date.startsWith(month + '-')) || [];
   const income = shown.reduce((total,row) => total + (row.direction==='income' ? row.cents : 0), 0);
   const expense = shown.reduce((total,row) => total + (row.direction==='expense' ? row.cents : 0), 0);

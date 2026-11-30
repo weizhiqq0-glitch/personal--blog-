@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import './ContentPages.css';
 import './StarNavigation.css';
 import { BlinkStar } from './BlinkStar';
-const destinations = [['/', '首页'], ['/search', '搜索'], ['/github', 'GitHub'], ['/tools', '工具箱'], ['/projects', '项目'], ['/archive', '归档'], ['/photos', '照片墙'], ['/music', '音乐'], ['/moments', '说说'], ['/chatter', '碎碎念'], ['/friends', '友链'], ['/about', '关于'], ['/members', '站员']];
+const destinations = [['/', '首页'], ['/search', '搜索'], ['/github', 'GitHub'], ['/tools', '工具箱'], ['/projects', '项目'], ['/archive', '归档'], ['/photos', '照片墙'], ['/music', '音乐'], ['/moments', '说说'], ['/chatter', '碎碎念'], ['/friends', '友链'], ['/about', '关于'], ['/members', '站员'], ['/history','成长历程']];
 function NavigationWheel({ route, onClose, onNavigate }) {
   const dialog = useRef(null);
   const timer = useRef(null);

@@ -13,7 +13,7 @@ export function snakeSockets({maxRooms=30}={}){
   try{
    if(room&&Date.now()>=room.expires)throw Error('房间过期');
    if(!room){if(url.searchParams.get('create')!=='1'){deny('404 Not Found');return;}if(rooms.size>=maxRooms){deny('503 Service Unavailable');return;}
-    room=createSnakeRoom(code,id,Number(url.searchParams.get('limit')||8));rooms.set(code,room);
+    room=createSnakeRoom(code,id,Number(url.searchParams.get('limit')||8));room.private=url.searchParams.get('private')==='1';rooms.set(code,room);
    }else if(url.searchParams.get('create')==='1'){deny('409 Conflict');return;}
    joinSnake(room,id,name);
   }catch{deny('409 Conflict');return;}
@@ -27,7 +27,7 @@ export function snakeSockets({maxRooms=30}={}){
     const action=JSON.parse(raw.toString()),now=Date.now();
     // Leave always bypasses throttling. Direction input is separately limited by one turn/tick.
     if(action.type!=='leave'&&now-ws.lastAction<35)throw Error('操作过快');ws.lastAction=now;
-    snakeAction(room,id,action,now);if(action.type==='leave'){ws.send(JSON.stringify({left:true}));ws.close(1000,'已退出');}broadcast(code);
+    if(action.type==='configure'){if(room.host!==id||room.phase!=='lobby'||!Number.isInteger(action.limit)||action.limit<Math.max(2,room.players.length)||action.limit>8||typeof action.private!=='boolean')throw Error('房主只能在等待时配置');room.limit=action.limit;room.private=action.private;room.players.forEach(p=>p.ready=false);}else snakeAction(room,id,action,now);if(action.type==='leave'){ws.send(JSON.stringify({left:true}));ws.close(1000,'已退出');}broadcast(code);
    }catch(e){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({error:e.message}));}});broadcast(code);
   });
  }

@@ -17,6 +17,7 @@ const Feedback = lazy(() => import('./Feedback').then(module => ({ default: modu
 const ContentPage = lazy(() => import('./ContentPages').then(module => ({ default: module.ContentPage })));
 const DailyNews = lazy(() => import('./DailyNews').then(module => ({ default: module.DailyNews })));
 const Playground = lazy(() => import('./Playground').then(module => ({ default: module.Playground })));
+const GrowthHistory = lazy(()=>import('./GrowthHistory').then(m=>({default:m.GrowthHistory})));
 const CursorExperience = lazy(() => import('./CursorExperience').then(module => ({ default: module.CursorExperience })));
 
 export function SitePages({ route, user, token, articles, openArticle, theme, choose, onAvatarUpdated, onSaved, onLogin }) {
@@ -28,6 +29,7 @@ export function SitePages({ route, user, token, articles, openArticle, theme, ch
         {route === '/folia' && <FoliaPage />}
         {route === '/tools' && <Toolbox />}
         {['/tools/notes','/tools/ledger'].includes(route) && <PersonalTools key={route + ':' + (user?.id || (token ? 'checking' : 'guest'))} kind={route.split('/').at(-1)} user={user} token={token} onLogin={onLogin} />}
+        {route === '/history' && <GrowthHistory/>}
         {route === '/experience' && <CursorExperience />}
         {route === '/members' && <Members user={user} />}
         {route === '/feedback' && <Feedback key={user?.id || 'guest'} user={user} onLogin={onLogin} />}

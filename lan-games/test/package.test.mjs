@@ -3,7 +3,7 @@ const require=createRequire(import.meta.url),{WebSocket}=require('../vendor/ws')
 test('最终启动包：便携Node、双客户端、重复启动、只停止本包服务',async t=>{
  const root=process.env.MOWU_LAN_PACKAGE;assert.ok(root,'须指定最终包目录');const exec=promisify(execFile);
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));
- const node=join(root,'runtime/node.exe'),child=spawn(node,[join(root,'launch.mjs'),'--host=127.0.0.1','--port='+port],{windowsHide:true,stdio:['pipe','pipe','pipe']});let output='';child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
+ const node=join(root,'runtime/node.exe'),child=spawn(node,[join(root,'launch.mjs'),'--no-open','--host=127.0.0.1','--port='+port],{windowsHide:true,stdio:['pipe','pipe','pipe']});let output='';child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
  t.after(async()=>{if(child.exitCode===null){child.stdin.write('q\n');await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>setTimeout(r,3000))]);if(child.exitCode===null)child.kill();}});
  for(let i=0;i<200&&!output.includes('游戏地址：');i++)await new Promise(r=>setTimeout(r,20));assert.ok(output.includes('游戏地址：'),output);
  const base='http://127.0.0.1:'+port;const html=await (await fetch(base)).text();for(const path of [...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map(m=>m[1]))assert.equal((await fetch(base+'/'+path)).status,200);

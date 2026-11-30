@@ -108,7 +108,7 @@ for (const engine of ['sqlite', 'postgres']) {
       assert.equal(row.lastLogin.device, 'Windows · Chrome');
       assert.ok(Date.now() - row.lastLogin.time < 60000);
       assert.equal('location' in row.lastLogin, false);
-      assert.equal(adminsView.find(user => user.username === 'user').contact, 'u***@example.com');
+      assert.equal(Object.hasOwn(adminsView.find(user => user.username === 'user'),'contact'), false);
       assert.equal('lastLogin' in adminsView[0], false);
       assert.equal(JSON.stringify(ownersView).includes('password_hash'), false);
       assert.equal((await call('/management/users', { role: 'user' })).status, 403);

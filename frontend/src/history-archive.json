@@ -1,0 +1,156 @@
+[
+  {
+    "id": "mowu-origin",
+    "type": "milestone",
+    "period": "2026-11-06",
+    "occurredPrecision": "day",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "小站开始搭建",
+    "status": "本地与源码成果",
+    "summary": "首页与前后端骨架开始成型。",
+    "description": "第一张首页逐渐连接到文章与后端骨架；早期已配置网页发布，但不据此编造首次公网生效的精确时刻。",
+    "evidence": [
+      "早期源码记录842f4a9、c5fa744、c32a856"
+    ],
+    "resources": [],
+    "previous": "GENESIS",
+    "hash": "42cc34150445bf2a53296628d0fd839a77049b19feead1e1570275bfcb481cbf"
+  },
+  {
+    "id": "mowu-account-community",
+    "type": "milestone",
+    "period": "2026-11-06—07",
+    "occurredPrecision": "period",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "账号与交流逐渐完整",
+    "status": "源码成果，后续版本持续完善",
+    "summary": "文章、评论与管理能力相继加入。",
+    "description": "账号、文章、评论和管理功能逐渐建立；后续安全完善另有记录，不将其回填为早期已具备。",
+    "evidence": [
+      "早期源码记录7a9739f、56ffd99、ab992a0"
+    ],
+    "resources": [],
+    "previous": "42cc34150445bf2a53296628d0fd839a77049b19feead1e1570275bfcb481cbf",
+    "hash": "1264b24bd8dc7918b733155437af756fea9262fa299027dbb7e33031244f5298"
+  },
+  {
+    "id": "mowu-exploration",
+    "type": "milestone",
+    "period": "2026-11-06—07",
+    "occurredPrecision": "period",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "让小站多一些探索",
+    "status": "源码成果",
+    "summary": "简报、伙伴、游乐场与工具入口相继出现。",
+    "description": "每日简报、看板伙伴、开源探索与工具丰富了日常内容。外部服务与博客账号保持独立。",
+    "evidence": [
+      "早期源码记录0d94c2a、527829e、dff3717"
+    ],
+    "resources": [],
+    "previous": "1264b24bd8dc7918b733155437af756fea9262fa299027dbb7e33031244f5298",
+    "hash": "bd2a3f0acd1d9a0b56cf4f78c406778d13815c81d5d4907b6bd0c107b9a53b9e"
+  },
+  {
+    "id": "mowu-journal",
+    "type": "milestone",
+    "period": "2026-11-07之后至11月27日前",
+    "occurredPrecision": "period",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "像刊物一样阅读",
+    "status": "本地完成，随后纳入首版发布",
+    "summary": "暖纸、墨色、朱红与克制的昼夜氛围。",
+    "description": "前台逐渐形成刊物式阅读结构，增加花瓣、流星、轻量拖尾和双生看板猫。具体完成日期仅能确认在此时期内。",
+    "evidence": [
+      "刊物视觉与氛围交付记录"
+    ],
+    "resources": [
+      {
+        "path": "history/journal.png",
+        "sha256": "2bb92358df843873c60d573bda1f53077a3ae011df950ed49f74d9eed8e3acb6",
+        "caption": "暖纸刊物阶段的真实夜间首页"
+      }
+    ],
+    "previous": "bd2a3f0acd1d9a0b56cf4f78c406778d13815c81d5d4907b6bd0c107b9a53b9e",
+    "hash": "c22f35861ea60ad5a0a6b7a5ff90a625d196134f1edfb5c6025304a1ab611035"
+  },
+  {
+    "id": "mowu-admin",
+    "type": "milestone",
+    "period": "2026-11-12—27",
+    "occurredPrecision": "period",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "让管理更清楚、更稳妥",
+    "status": "本地完成，随后纳入首版发布",
+    "summary": "后台视觉统一，权限与重要操作保护完善。",
+    "description": "统一后台界面，保留原有能力；补齐权限边界、重要操作确认和异步错误恢复。内部反复修复合并为一次重要完善。",
+    "evidence": [
+      "后台设计、保护与稳定性交付记录"
+    ],
+    "resources": [],
+    "previous": "c22f35861ea60ad5a0a6b7a5ff90a625d196134f1edfb5c6025304a1ab611035",
+    "hash": "0c539a52ebc30c090c7d8ab7ec9cae14e0461a8075f9d6a4ecb394d6e3ac3bae"
+  },
+  {
+    "id": "mowu-first-release",
+    "type": "milestone",
+    "period": "2026-11-27",
+    "occurredPrecision": "day",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "完整首版正式上线",
+    "status": "正式上线",
+    "summary": "经系统验收的完整版本发布。",
+    "description": "以a238f29发布前端和后端，归档真实网页构建产物。这是经系统验收的完整首版，不宣称网站此前从未公网可见。",
+    "evidence": [
+      "上线记录a238f29与真实Pages发布记录"
+    ],
+    "resources": [
+      {
+        "path": "history/first-release.png",
+        "sha256": "b15d3f122712d8783cae424641f9ff57136ae16f3a138a3014ac45e655c69c7f",
+        "caption": "2026年11月27日首版上线实际页面"
+      }
+    ],
+    "previous": "0c539a52ebc30c090c7d8ab7ec9cae14e0461a8075f9d6a4ecb394d6e3ac3bae",
+    "hash": "8e0c9a365748465f81640b333c41b70a15a71ee3f942c35fef5ba6f1f57857ca"
+  },
+  {
+    "id": "mowu-cosmic-tools",
+    "type": "milestone",
+    "period": "2026-11-29",
+    "occurredPrecision": "day",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "一片星空与自己的小工具",
+    "status": "正式上线；账号同步生产补验待完成",
+    "summary": "星空樱花新版、个人记事记账和局域网入口上线。",
+    "description": "dec7d79带来新场景与个人工具。游客记录保存在本浏览器，登录记录使用账号云同步；上线时公开验证完成，登录同步另待补验。",
+    "evidence": [
+      "新版上线记录dec7d79"
+    ],
+    "resources": [
+      {
+        "path": "history/cosmic.png",
+        "sha256": "d5352989844d16adee9a7c4d7bf30a78ea6bf55e5d4ebc716a003c8850b57547",
+        "caption": "2026年11月29日星空新版实际页面"
+      }
+    ],
+    "previous": "8e0c9a365748465f81640b333c41b70a15a71ee3f942c35fef5ba6f1f57857ca",
+    "hash": "94540e9c1bbee96934d56bef31e4e5ddf76970f9d01fea2fce723412e1b454cb"
+  },
+  {
+    "id": "mowu-original-snake",
+    "type": "milestone",
+    "period": "2026-11-29",
+    "occurredPrecision": "day",
+    "archivedAt": "2026-11-29T16:06:15.850Z",
+    "title": "同桌贪吃蛇，本地相聚",
+    "status": "本地交付；网站说明入口已上线",
+    "summary": "自研2—8人局域网贪吃蛇和离线启动包完成。",
+    "description": "房主创建、准备开局，服务端统一判定计分、碰撞与结算。游戏仅在局域网运行；新游戏真实手机完整局仍待补验。",
+    "evidence": [
+      "自研游戏交付与本地审核记录"
+    ],
+    "resources": [],
+    "previous": "94540e9c1bbee96934d56bef31e4e5ddf76970f9d01fea2fce723412e1b454cb",
+    "hash": "c3ba430c7f5399522ab3f9aa8c8d4ef442783df34ff1994b9faabc45d69dbee6"
+  }
+]
