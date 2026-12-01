@@ -14,7 +14,7 @@ const { png, jpeg, webp, dataUrl } = require('./image-fixtures');
 test('正式Worker本地构建：WASM完整、真实入口图片上传与数据库约束可用', async () => {
   const root = path.resolve(__dirname, '..');
   const tempRoot = path.resolve(tmpdir()), folder = await fs.mkdtemp(path.join(tempRoot, 'mowu-worker-bundle-'));
-  const pg = new PGlite(); const sqlErrors = []; let mf;
+  const pg = new PGlite(); const sqlErrors = []; let mf, batchRequests = 0;
   try {
     const output = path.join(folder, 'build');
     // This is the same dry-run as worker:check. It never deploys and uses no
@@ -32,6 +32,18 @@ test('正式Worker本地构建：WASM完整、真实入口图片上传与数据�
     }
     const db = createPostgresDatabase({ async query(sql, values) { const r = await pg.query(sql, values); return { ...r, rowCount: r.affectedRows }; }, async end() {} });
     await db.ready;
+    // Match the release order: prepare isolated schema before the production
+    // Worker, which deliberately refuses to run lock/backfill migrations itself.
+    const prepared = require('../app').createApp({ database: db }).listen(0, '127.0.0.1');
+    try {
+      await new Promise(resolve => prepared.once('listening', resolve));
+      const response = await fetch('http://127.0.0.1:' + prepared.address().port + '/api/health');
+      assert.equal(response.status, 200, await response.text());
+    } finally {
+      prepared.closeAllConnections();
+      await new Promise(resolve => prepared.close(resolve));
+    }
+    await pg.query(require('../registration').receiptTable);
     for (const [id, role] of ['owner', 'admin', 'user'].entries()) {
       await db.prepare('INSERT INTO users(username,password_hash,role,verified_at) VALUES (?,?,?,?)').run('bundle-' + role, 'test-only', role, '2026-01-01');
       await db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(tokenHash(role === 'owner' ? 'isolated-bundle-session' : 'isolated-bundle-' + role + '-session'), id + 1, Date.now() + 3600000);
@@ -45,12 +57,26 @@ test('正式Worker本地构建：WASM完整、真实入口图片上传与数据�
       // embedded PostgreSQL. Reject every other outbound request.
       outboundService: async request => {
         assert.ok(['ep-isolated.neon.tech', 'api.neon.tech'].includes(new URL(request.url).hostname));
-        const { query, params } = await request.json();
+        const payload = await request.json();
+        const encode = (query, r) => ({ command: query.trim().split(/\s/)[0].toUpperCase(), rowCount: r.affectedRows ?? r.rows.length,
+          fields: r.fields, rows: r.rows.map(row => r.fields.map(field => row[field.name] == null ? null : String(row[field.name]))) });
         try {
-          const r = await pg.query(query, params);
-          return Response.json({ command: query.trim().split(/\s/)[0].toUpperCase(), rowCount: r.affectedRows || r.rows.length,
-            fields: r.fields, rows: r.rows.map(row => r.fields.map(field => row[field.name] == null ? null : String(row[field.name]))) });
-        } catch (error) { sqlErrors.push({ message: error.message, query }); return Response.json({ message: error.message, code: error.code, constraint: error.constraint }, { status: 400 }); }
+          if (payload.queries) {
+            assert.ok(Array.isArray(payload.queries) && payload.queries.length > 0);
+            batchRequests++;
+            const results = await pg.transaction(async tx => {
+              const rows = [];
+              for (const { query, params } of payload.queries) {
+                assert.equal(typeof query, 'string');
+                rows.push(encode(query, await tx.query(query, params)));
+              }
+              return rows;
+            });
+            return Response.json({ results });
+          }
+          assert.equal(typeof payload.query, 'string');
+          return Response.json(encode(payload.query, await pg.query(payload.query, payload.params)));
+        } catch (error) { sqlErrors.push({ message: error.message }); return Response.json({ message: error.message, code: error.code, constraint: error.constraint }, { status: 400 }); }
       },
     }));
     const call = (url, method = 'GET', body, role = 'owner') => mf.dispatchFetch('https://blog-test.invalid/api' + url, {
@@ -59,6 +85,7 @@ test('正式Worker本地构建：WASM完整、真实入口图片上传与数据�
     });
     const health = await call('/health');
     assert.equal(health.status, 200, JSON.stringify(sqlErrors));
+    assert.ok(batchRequests > 0, 'Actual bundled Neon transaction protocol was not exercised');
     let key;
     for (const [bytes, mime] of [[png, 'image/png'], [jpeg, 'image/jpeg'], [webp, 'image/webp']]) {
       const response = await call('/content-media', 'POST', { purpose: 'article', image: dataUrl(bytes, mime) });
