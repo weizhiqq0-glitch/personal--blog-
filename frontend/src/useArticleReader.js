@@ -11,6 +11,7 @@ export function useArticleReader({ token, home, setModuleError, run, refresh, se
   const [commentsAttempt, setCommentsAttempt] = useState(0);
   const [comment, setComment] = useState('');
   const articleSelection = useRef(null);
+  const commentSubmission=useRef(null);
   const panel = useRef(null);
   const detailId = detail?.id;
   useEffect(() => {
@@ -46,10 +47,12 @@ export function useArticleReader({ token, home, setModuleError, run, refresh, se
   function postComment(event) {
     event.preventDefault();
     const id = detail.id;
+    if(!commentSubmission.current||commentSubmission.current.id!==id||commentSubmission.current.content!==comment)commentSubmission.current={id,content:comment,key:crypto.randomUUID()};
+    const clientRequestId=commentSubmission.current.key;
     const active = () => articleSelection.current === id;
     run(async () => {
-      await api('/articles/' + id + '/comments', { token, method: 'POST', body: JSON.stringify({ content: comment }) });
-      if (active()) { setComment(''); setCommentsAttempt(value => value + 1); setMessage('评论已发表'); }
+      await api('/articles/' + id + '/comments', { token, method: 'POST', body: JSON.stringify({ content: comment,clientRequestId }) });
+      if (active()) { commentSubmission.current=null;setComment(''); setCommentsAttempt(value => value + 1); setMessage('评论已发表'); }
       await refresh();
     }, 'commentAction', active);
   }

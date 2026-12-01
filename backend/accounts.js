@@ -5,8 +5,9 @@ const { PERMISSIONS, effectivePermissions, publicUser, permissionReport } = requ
 const { createVerification, normalizeContact } = require('./verification');
 
 const { createMailBudget } = require('./mail-budget');
-function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash, ownerDeviceSetupHash, localDeviceEnrollment = false }) {
+function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash, ownerDeviceSetupHash, localDeviceEnrollment = false, requirePreparedSchema = false }) {
   const authorization = require('./authorization-state').createAuthorizationState(db);
+  const registration = require('./registration').createRegistration({db,passwords,requirePreparedSchema});
   const budget = createMailBudget(db, mailPolicy);
   const verification = createVerification(db, emailSender, budget);
   const userRights = ['article.read', 'comment.read', 'comment.create'];
@@ -141,13 +142,12 @@ function createAccounts({ db, passwords, emailSender, mailPolicy, ownerEntryHash
       if (!validateCredentials(username, password)) return fail(res, 400, '用户名须为2—32位汉字、字母、数字、下划线或短横线；密码须为6—14位');
       const contact = normalizeContact(contactType, value);
       if (!contact) return fail(res, 400, '注册必须绑定有效邮箱');
-      if (!await verification.consume({ id: verificationId, code, contact, purpose: 'register' })) return fail(res, 400, '验证码不正确、已过期或已使用，请重新获取');
       try {
-        const result = await db.prepare("INSERT INTO users(username,password_hash,role,contact_type,contact_value,verified_at) VALUES (?,?,'user','email',?,?)")
-          .run(username, await passwords.hashPassword(password), contact, new Date().toISOString());
-        const user = await db.prepare('SELECT * FROM users WHERE id=?').get(Number(result.lastInsertRowid));
-        await recordLogin(req, user);
-        res.status(201).json(await issueSession(user));
+        const user = await registration.register({username,password,contact,verificationId,code});
+        await hydrateUser(user);
+        if(user.banned)return fail(res,403,'账号已停用');
+        try {await recordLogin(req,user);res.status(201).json(await issueSession(user));}
+        catch(error){return res.status(503).json({error:'账号已创建，但自动登录尚未确认。请使用该用户名登录，无需重新注册或重发验证码。',code:'ACCOUNT_CREATED_LOGIN_PENDING',accountCreated:true});}
       } catch (error) {
         if (error.code === '23505' || error.message.includes('UNIQUE')) return fail(res, 409, '用户名或邮箱已被使用');
         throw error;

@@ -1,14 +1,27 @@
 name: Deploy blog to GitHub Pages
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      backend_verified_sha:
+        description: 'Exact candidate SHA whose compatible Worker and isolated migration have been verified'
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  backend-validation:
+    uses: ./.github/workflows/checks.yml
+  release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require verified backend for this exact candidate
+        env:
+          VERIFIED: ${{ inputs.backend_verified_sha }}
+          CANDIDATE: ${{ github.sha }}
+        run: test "$VERIFIED" = "$CANDIDATE"
   build:
     runs-on: ubuntu-latest
     steps:
@@ -31,7 +44,7 @@ jobs:
         with:
           path: frontend/dist
   deploy:
-    needs: build
+    needs: [build, backend-validation, release-gate]
     runs-on: ubuntu-latest
     permissions:
       pages: write

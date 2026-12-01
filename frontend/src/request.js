@@ -10,7 +10,13 @@ export async function request(url, options = {}, fetcher = fetch) {
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, readOnly ? 12000 : 30000);
     try {
       controller.signal.throwIfAborted();
-      return await fetcher(url, { ...options, signal: controller.signal });
+      const response=await fetcher(url,{...options,signal:controller.signal});
+      if(readOnly&&attempt===0&&[502,503,504].includes(response.status)){
+        await response.body?.cancel();
+        await new Promise((resolve,reject)=>{const abort=()=>{clearTimeout(delay);reject(options.signal.reason);};const delay=setTimeout(()=>{options.signal?.removeEventListener('abort',abort);resolve();},250);if(options.signal?.aborted)abort();else options.signal?.addEventListener('abort',abort,{once:true});});
+        continue;
+      }
+      return response;
     } catch (cause) {
       if (options.signal?.aborted) {
         const error = new Error('请求已取消', { cause });

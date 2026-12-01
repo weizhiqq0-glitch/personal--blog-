@@ -92,3 +92,10 @@ test('retry failures do not retain external listeners', async () => {
   assert.equal(calls, 2);
   assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
 });
+
+test('temporary read 503 uses one bounded retry; writes are not replayed', async () => {
+ let reads=0,writes=0;const start=Date.now();
+ const r=await request('/api/auth/me',{},async()=>new Response('{}',{status:++reads===1?503:200}));assert.equal(r.status,200);assert.equal(reads,2);assert.ok(Date.now()-start>=200);
+ const w=await request('/api/auth/register',{method:'POST'},async()=>{writes++;return new Response('{}',{status:503});});assert.equal(w.status,503);assert.equal(writes,1);
+});
+test('abort during service retry backoff prevents another read',async()=>{const controller=new AbortController();let calls=0;const pending=request('/api/auth/me',{signal:controller.signal},async()=>{calls++;setTimeout(()=>controller.abort(),10);return new Response('{}',{status:503});});await assert.rejects(pending,e=>e.code==='ABORTED');assert.equal(calls,1);});

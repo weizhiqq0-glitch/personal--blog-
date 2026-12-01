@@ -34,7 +34,7 @@ const schema = [
 
 function createPostgresDatabase(pool, { initialize = true } = {}) {
   const ready = initialize
-    ? (async () => { for (const statement of [...schema, ...require('./account-schema').postgresAccountMigrations]) await pool.query(statement); })()
+    ? (async () => { for (const statement of [...schema, ...require('./account-schema').postgresAccountMigrations,'ALTER TABLE comments ADD COLUMN IF NOT EXISTS client_key TEXT','CREATE UNIQUE INDEX IF NOT EXISTS comments_user_client_key ON comments(user_id,client_key)']) await pool.query(statement); })()
     : Promise.resolve();
   // Startup and the request middleware both await this promise.
   ready.catch(() => {});
@@ -42,6 +42,13 @@ function createPostgresDatabase(pool, { initialize = true } = {}) {
     [key, (key === 'n' || key === 'comment_count') ? Number(value) : value]));
   return {
     ready,
+    async batch(statements) {
+      await ready;
+      const queries=statements.map(({sql,values=[]})=>({text:postgresSql(sql),values}));
+      if(pool.batch)return (await pool.batch(queries)).map(r=>r.rows.map(normalize));
+      const client=pool.connect?await pool.connect():pool;
+      try {await client.query('BEGIN');await client.query("SET LOCAL lock_timeout='1500ms'");await client.query("SET LOCAL statement_timeout='8000ms'");const results=[];for(const q of queries)results.push((await client.query(q.text,q.values)).rows.map(normalize));await client.query('COMMIT');return results;}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release?.();}
+    },
     async close() { await pool.end(); },
     prepare(sql) {
       const query = postgresSql(sql);

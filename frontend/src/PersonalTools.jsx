@@ -94,7 +94,7 @@ export function PersonalTools({ kind, user, token, onLogin }) {
         activeDraft.current = next; setDraft(next); setStatus('待保存'); persist(next);
       }
     } catch (e) {
-      if (lifetime.current === instance) { setError(e.message); setStatus('保存失败'); setConflict(e.status === 409); }
+      if (lifetime.current === instance) { setError(e.message); setStatus(e.resultUnknown||['NETWORK_ERROR','TIMEOUT'].includes(e.code)?'结果未确认，草稿已保留':'保存失败'); setConflict(e.status === 409); }
     } finally {
       lock.current = false;
     }

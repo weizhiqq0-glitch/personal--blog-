@@ -81,11 +81,18 @@ function postgresMigration() {
     END IF;
   END $migration$`;
 }
-function createMediaIntegrity({ db, ensureSiteContent, ensureAppearance, ensureFeedback }) {
+function createMediaIntegrity({ db, ensureSiteContent, ensureAppearance, ensureFeedback, requirePreparedSchema = false }) {
   let ready;
   function ensureReady() {
     if (!ready) ready = (async () => {
       await db.ready;
+      if(requirePreparedSchema){
+        const state=await db.prepare("SELECT to_regclass(quote_ident(current_schema()) || '.content_media_refs') AS refs").get();
+        await db.prepare('SELECT client_key FROM comments LIMIT 0').all();
+        await db.prepare('SELECT request_digest FROM registration_receipts LIMIT 0').all();
+        if(!state.refs)throw Object.assign(Error('数据库扩展尚未准备，服务暂不可用；请由发布流程完成迁移。'),{status:503});
+        return;
+      }
       await Promise.all([ensureSiteContent(), ensureAppearance(), ensureFeedback()]);
       if (typeof db.exec === 'function') sqliteMigration(db);
       else await db.prepare(postgresMigration()).run();

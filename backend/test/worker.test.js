@@ -21,7 +21,7 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
   const messages = new Map();
   let registration = 0;
   async function makeWorker(databaseConfigured = true) {
-    const modulesRoot = path.join(__dirname, '../.wrangler/build');
+    const modulesRoot = process.env.MOWU_WORKER_BUILD_DIR || path.join(__dirname, '../.wrangler/build');
     const modules = [{ type: 'ESModule', path: path.join(modulesRoot, 'worker.js'), contents: await fs.readFile(path.join(modulesRoot, 'worker.js'), 'utf8') }];
     for (const file of (await fs.readdir(modulesRoot)).filter(file => file.endsWith('.wasm'))) modules.push({ type: 'CompiledWasm', path: path.join(modulesRoot, file), contents: await fs.readFile(path.join(modulesRoot, file)) });
     const options = convertV4MiniflareOptions({
@@ -41,7 +41,9 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
           return Response.json({ messageId: 'isolated-test-only' });
         }
         assert.ok(['ep-test.neon.tech', 'api.neon.tech'].includes(new URL(request.url).hostname));
-        const { query, params } = await request.json();
+        const payload=await request.json();const {query,params}=payload;
+        if(payload.queries){const client=await pool.connect();try{await client.query('BEGIN');const results=[];for(const q of payload.queries){const r=await client.query(q.query,q.params);results.push({command:r.command,rowCount:r.rowCount,fields:r.fields.map(f=>({name:f.name,dataTypeID:f.dataTypeID})),rows:r.rows.map(row=>r.fields.map(f=>row[f.name]==null?null:String(row[f.name])))});}await client.query('COMMIT');return Response.json({results});}catch(error){await client.query('ROLLBACK');return Response.json({message:error.message,code:error.code,constraint:error.constraint},{status:400});}finally{client.release();}}
+
         try {
           const result = await pool.query(query, params);
           return Response.json({ command: result.command, rowCount: result.rowCount,
@@ -74,6 +76,8 @@ test('Workers 运行时、真实 PostgreSQL 密码哈希、权限、重启和频
   try {
     await db.ready;
     await require('../mail-budget').createMailBudget(db).calibrate(200, new Date(Date.now() + 86400000).toISOString());
+    // Explicit migration fixture before Worker startup; production Worker must not perform lock/backfill DDL.
+    const prepared=require('../app').createApp({database:db,authLimit(q,s,n){n();}}).listen(0,'127.0.0.1');await new Promise(r=>prepared.once('listening',r));await fetch('http://127.0.0.1:'+prepared.address().port+'/api/health');await new Promise(r=>prepared.close(r));await pool.query(require('../registration').receiptTable);
     const passwords = createOnlinePasswords(db);
     await t.test('pgcrypto 真实哈希、长密码不会在72字节处被截断', async () => {
       const password = '长'.repeat(35) + '-Password-A';

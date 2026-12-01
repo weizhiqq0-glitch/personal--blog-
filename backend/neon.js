@@ -8,7 +8,8 @@ function openNeon(connectionString, { initialize = false } = {}) {
   }
   const sql = neon(connectionString, { fullResults: true });
   return createPostgresDatabase({
-    query(text, values) { return sql.query(text, values); },
+    query(text, values) { return sql.transaction([sql.query("SELECT set_config('lock_timeout','1500ms',true),set_config('statement_timeout','8000ms',true)"),sql.query(text,values)],{fetchOptions:{signal:AbortSignal.timeout(12000)}}).then(rows=>rows[1]); },
+    batch(queries) {return sql.transaction([sql.query("SELECT set_config('lock_timeout','1500ms',true),set_config('statement_timeout','8000ms',true)"),...queries.map(q=>sql.query(q.text,q.values))],{fetchOptions:{signal:AbortSignal.timeout(12000)}}).then(rows=>rows.slice(1));},
     async end() {}, // HTTP queries do not keep a TCP connection open.
   }, { initialize });
 }

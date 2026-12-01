@@ -15,6 +15,7 @@ if (env.DATABASE_URL) {
   const database = neon.openNeon(env.DATABASE_URL);
   const app = api.createApi({
     database,
+    requirePreparedSchema: true,
     origins: env.CORS_ORIGINS || 'https://weizhiqq0-glitch.github.io',
     passwords: security.createOnlinePasswords(database),
     authLimit: security.createOnlineAuthLimit(database),

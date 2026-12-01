@@ -10,7 +10,7 @@ const { createEmailSender } = require('./email');
 function createApi(options) {
   const { hashPassword, verifyPassword } = options.passwords || security;
   const db = options.database;
-  const accounts = createAccounts({ db, localDeviceEnrollment: options.localDeviceEnrollment === true, ownerDeviceSetupHash: options.ownerDeviceSetupHash, ownerEntryHash: options.ownerEntryHash || process.env.OWNER_ENTRY_CODE_HASH, mailPolicy: options.mailPolicy, passwords: { hashPassword, verifyPassword }, emailSender: options.emailSender || createEmailSender(options.emailConfig) });
+  const accounts = createAccounts({ db,requirePreparedSchema:options.requirePreparedSchema===true, localDeviceEnrollment: options.localDeviceEnrollment === true, ownerDeviceSetupHash: options.ownerDeviceSetupHash, ownerEntryHash: options.ownerEntryHash || process.env.OWNER_ENTRY_CODE_HASH, mailPolicy: options.mailPolicy, passwords: { hashPassword, verifyPassword }, emailSender: options.emailSender || createEmailSender(options.emailConfig) });
   const app = express();
   let mediaIntegrity;
   app.locals.db = db;
@@ -54,8 +54,9 @@ function createApi(options) {
   async function issueSession(user) {
     await db.prepare('DELETE FROM sessions WHERE expires_at<=?').run(Date.now());
     const token = randomBytes(32).toString('hex');
+    const hydrated=await accounts.hydrateUser(user);
     await db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(tokenHash(token), user.id, Date.now() + 7 * 86400_000);
-    return { token, user: publicUser(await accounts.hydrateUser(user)) };
+    return { token, user: publicUser(hydrated) };
   }
   app.get('/api/health', async (req, res) => {
     await db.prepare('SELECT 1 AS n').get();
@@ -83,7 +84,7 @@ function createApi(options) {
   app.use('/api/management', support.managementRouter);
   const siteContent = require('./site-content').createSiteContent({ db, requireVerified: accounts.requireVerified, requirePermission: accounts.requirePermission, authLimit });
   app.use('/api/content', siteContent);
-  mediaIntegrity = require('./media-integrity').createMediaIntegrity({db,ensureSiteContent:siteContent.ensureReady,ensureAppearance:community.ensureReady,ensureFeedback:support.ensureReady});
+  mediaIntegrity = require('./media-integrity').createMediaIntegrity({db,requirePreparedSchema:options.requirePreparedSchema===true,ensureSiteContent:siteContent.ensureReady,ensureAppearance:community.ensureReady,ensureFeedback:support.ensureReady});
   app.use('/api/content-media', require('./content-media').createContentMedia({db,requireStaff:accounts.requireStaff,requirePermission:accounts.requirePermission,authLimit,ensureSiteContent:siteContent.ensureReady,ensureAvatars:avatars.ensureReady,ensureAppearance:community.ensureReady,ensureFeedback:support.ensureReady,ensureIntegrity:mediaIntegrity.ensureReady}));
   app.get('/api/stats', async (req, res) => {
     const totals = await db.prepare('SELECT (SELECT COUNT(*) FROM articles) AS articles,(SELECT COUNT(*) FROM comments) AS comments,(SELECT COUNT(*) FROM users) AS users').get();
@@ -191,8 +192,23 @@ function createApi(options) {
     if (!await getArticle(req.params.id)) return fail(res, 404, '文章不存在');
     const content = req.body?.content;
     if (typeof content !== 'string' || !content.trim() || content.length > 2000) return fail(res, 400, '评论须为1—2000字');
+    const clientKey=req.body?.clientRequestId;
+    if(clientKey!==undefined&&!/^[a-f0-9-]{36}$/.test(clientKey))return fail(res,400,'评论请求标识无效');
+    if(clientKey){
+      const existing=await db.prepare('SELECT id,article_id,content FROM comments WHERE user_id=? AND client_key=?').get(req.user.id,clientKey);
+      if(existing){
+        if(Number(existing.article_id)!==Number(req.params.id)||existing.content!==content.trim())return fail(res,409,'评论请求与原提交内容不同，请确认后重新提交');
+        return res.status(201).json({id:Number(existing.id)});
+      }
+    }
     const recent = (await db.prepare("SELECT COUNT(*) AS n FROM comments WHERE user_id=? AND created_at>strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute')").get(req.user.id)).n;
     if (recent >= 10) return fail(res, 429, '评论太频繁，请稍后再试');
+    if(clientKey){
+      await db.prepare('INSERT INTO comments(article_id,user_id,content,client_key) VALUES (?,?,?,?) ON CONFLICT(user_id,client_key) DO NOTHING').run(req.params.id,req.user.id,content.trim(),clientKey);
+      const stored=await db.prepare('SELECT id,article_id,content FROM comments WHERE user_id=? AND client_key=?').get(req.user.id,clientKey);
+      if(!stored||Number(stored.article_id)!==Number(req.params.id)||stored.content!==content.trim())return fail(res,409,'评论请求与原提交内容不同，请确认后重新提交');
+      return res.status(201).json({id:Number(stored.id)});
+    }
     const result = await db.prepare('INSERT INTO comments(article_id,user_id,content) VALUES (?,?,?)').run(req.params.id, req.user.id, content.trim());
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
@@ -211,6 +227,7 @@ function createApi(options) {
     if (error.constraint === 'content_media_refs_media' || error.errcode === 787) return fail(res, 409, '图片资源已被删除或正在使用，请刷新并重新选择图片');
     if (error.status && error.status >= 400 && error.status < 600) return fail(res, error.status, error.message);
     console.error('接口处理失败：', error.code || error.name);
+    if(['55P03','57014','53300','08006','08001','42P01','42703'].includes(error.code))return fail(res,503,'服务暂时繁忙，提交结果尚未确认，请稍后检查。');
     fail(res, 500, '服务器处理失败，请稍后重试');
   });
   return app;

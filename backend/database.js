@@ -30,6 +30,10 @@ function openDatabase(file = process.env.DB_PATH || path.join(__dirname, 'data',
     CREATE INDEX IF NOT EXISTS comments_article ON comments(article_id);
   `);
   require('./account-schema').migrateSqliteAccounts(db);
+  if(!db.prepare('PRAGMA table_info(comments)').all().some(c=>c.name==='client_key'))db.exec('ALTER TABLE comments ADD COLUMN client_key TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS comments_user_client_key ON comments(user_id,client_key)');
+  // Synchronous SQLite transaction: never yield while holding its writer lock.
+  db.batch = async statements => { db.exec('BEGIN IMMEDIATE'); try { const results=statements.map(({sql,values=[]})=>db.prepare(sql).all(...values));db.exec('COMMIT');return results; } catch(e){db.exec('ROLLBACK');throw e;} };
   return db;
 }
 module.exports = { openDatabase, ...require('./security') };

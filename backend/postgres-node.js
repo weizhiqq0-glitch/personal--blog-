@@ -11,7 +11,7 @@ function openPostgres(connectionString) {
   url.searchParams.delete('sslkey');
   url.searchParams.delete('sslrootcert');
   const pool = new Pool({ connectionString: url.toString(), max: 4,
-    connectionTimeoutMillis: 15000, idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 12000, idleTimeoutMillis: 10000, lock_timeout: 1500, statement_timeout: 8000,
     ssl: local && (!sslMode || sslMode === 'disable') ? false : { rejectUnauthorized: true },
   });
   pool.on('error', () => console.error('数据库连接中断，后续请求将尝试重新连接。'));

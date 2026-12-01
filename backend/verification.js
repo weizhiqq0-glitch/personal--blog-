@@ -42,4 +42,4 @@ function createVerification(db, sender, budget) {
     },
   };
 }
-module.exports = { normalizeContact, createVerification };
+module.exports = { normalizeContact, createVerification, codeHash };

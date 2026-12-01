@@ -9,8 +9,8 @@ export async function api(path, { token = sessionStorage.getItem('blog-token'), 
     headers: { 'X-Visitor-Token': visitor, ...(localStorage.getItem('mowu-owner-device') ? { 'X-Owner-Device': localStorage.getItem('mowu-owner-device') } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers },
   });
   if (response.status === 204) return null;
-  const data = await response.json().catch(() => { throw Error('服务器返回异常，请检查后端地址。'); });
-  if (!response.ok) { const error = Error(data.error || '请求失败'); error.status = response.status; throw error; }
+  const data = await response.json().catch(() => { const write=!['GET','HEAD'].includes((options.method||'GET').toUpperCase());const error=Error(write?'服务器返回异常，提交结果尚未确认，请稍后检查；不要连续重复提交。':'服务器返回异常，请稍后重新连接。');error.code='INVALID_RESPONSE';error.resultUnknown=write;throw error; });
+  if (!response.ok) { const temporary=response.status>=500,write=!['GET','HEAD'].includes((options.method||'GET').toUpperCase());const text=temporary?(write?(data.accountCreated?data.error:'服务暂不可用，提交结果尚未确认，请稍后检查；不要连续重复提交。'):'服务暂不可用，请稍后重新连接。'):(data.error||'请求失败');const error=Error(text); error.status=response.status;error.code=data.code;error.accountCreated=data.accountCreated===true;error.resultUnknown=![ 'GET','HEAD'].includes((options.method||'GET').toUpperCase())&&response.status>=500; throw error; }
   return data;
 }
 
