@@ -1,0 +1,11 @@
+.mwpet{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:196px}
+.mwpet-bubble{min-height:34px;width:176px;box-sizing:border-box;background:#fffdf8;color:#2b2f44;border:1px solid rgba(80,60,40,.2);border-radius:14px;padding:7px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(30,20,50,.16)}
+.night .mwpet-bubble{background:#101a31;color:#e6eaf6;border-color:rgba(255,255,255,.18)}
+.mwpet-bubble:empty{visibility:hidden}
+.mwpet-panel{display:flex;gap:6px;padding:7px;border-radius:14px;background:var(--panel,rgba(255,255,255,.8));border:1px solid var(--line,rgba(70,50,90,.16))}
+.mwpet-panel button{font:13px var(--sans,system-ui);padding:6px 10px;border-radius:9px;border:1px solid var(--line,rgba(70,50,90,.16));background:transparent;color:var(--ink,#2a2540);cursor:pointer}
+.mwpet-panel button:hover:not(:disabled){border-color:var(--gold,#8a5a28)}.mwpet-panel button:disabled{opacity:.5;cursor:default}
+.mwpet-panel button:focus-visible,.mwpet-dog:focus-visible{outline:2.5px solid var(--gold,#8a5a28);outline-offset:2px;border-radius:10px}
+.mwpet-dog{width:196px;height:auto;line-height:0}.mwpet-dog svg{width:196px;height:auto;overflow:visible}
+
+.mwpet-panel button{min-width:44px;min-height:44px}

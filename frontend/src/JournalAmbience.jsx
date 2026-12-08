@@ -1,3 +1,4 @@
+import {SunCycle} from './SunCycle';
 import {useEffect,useRef} from 'react';
 import './JournalAmbience.css';
 import { SakuraEdges } from './SakuraEdges';
@@ -26,7 +27,7 @@ export function JournalAmbience({dark,active}){
         {petals.map((petal,index)=><span key={index} className="ambience-fall" style={{left:petal.position,'--fall-duration':petal.duration,'--fall-delay':side==='left'?petal.delay:['-18s','-4s','-27s'][index],'--sway-duration':petal.sway}}><span className="ambience-petal" /></span>)}
       </div>)}
     </div>
-    <div className="ambience-mode ambience-night" style={{opacity:active?nightOpacity:0}}><div className="galactic-haze"/><StellarSky/>
+    <div className="ambience-mode ambience-night" style={{opacity:active?nightOpacity:0}}><SunCycle backdrop compact/><div className="galactic-haze"/><StellarSky/>
       <div className="ambience-rail ambience-left"><span className="ambience-streak" /></div>
       <div className="ambience-rail ambience-right"><span className="ambience-streak" /></div>
     </div>

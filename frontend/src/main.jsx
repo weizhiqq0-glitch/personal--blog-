@@ -14,3 +14,5 @@ createRoot(document.getElementById('root')).render(
     <SceneProvider><App /></SceneProvider>
   </StrictMode>,
 )
+
+import './IntegratedScene.css';

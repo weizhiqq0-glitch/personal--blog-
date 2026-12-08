@@ -1,0 +1,91 @@
+/* Unified integration: approved geometry; no content reordering or blanket top padding. */
+.journal .journal-ambience .sketch-edges{position:absolute!important;inset:0!important;width:100%;height:100%;overflow:hidden;opacity:.76;mask-image:none;pointer-events:none}
+.sketch-edges .sketch-canopy{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none}
+.sketch-blossoms{transform-origin:0 0;animation:approved-branch-sway 9s ease-in-out infinite alternate}
+@keyframes approved-branch-sway{to{transform:rotate(.3deg) translateY(1px)}}
+.journal .journal-header{background:color-mix(in srgb,var(--paper) 94%,transparent);border-radius:0 0 18px 18px}
+.journal .paper-card,.journal .hero-card,.journal .reading-page,.journal .undercover-page{position:relative}
+.journal .journal-ambience:has(.viewport-cycle){background:none}
+.journal .ambience-night .viewport-cycle{position:fixed;left:50%;top:50%;width:min(720px,92vw);height:auto;aspect-ratio:510/390;min-height:0;max-height:none;transform:translate(-50%,-50%);opacity:.65}
+.viewport-cycle .cycle-sky{max-height:none;width:100%;height:100%}.is-reading .viewport-cycle{opacity:.2!important}
+.journal .scene-reading-anchor{display:none}.journal .cursor-trail{z-index:0}
+.scene-dog-companion{width:196px;max-width:calc(100vw - 24px)}
+.integrated-dog .art-dog{width:196px;height:auto;overflow:visible}.integrated-dog .dog-tail,.integrated-dog .dog-head,.integrated-dog .dog-paw{animation:none!important;transform-origin:0 0;transition:none}
+.integrated-dog .dog-breath{animation:integrated-dog-breath 5s ease-in-out infinite}.integrated-dog .mwpet-bubble{max-width:calc(100vw - 32px)}
+@keyframes integrated-dog-breath{50%{transform:scaleY(.985)}}
+.journal[data-scene-paused=true] .integrated-dog *{animation-play-state:paused!important}
+.dog-greeting,.dog-controls button{min-height:44px;min-width:44px;padding:8px 10px;font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.journal .avatar-menu,.journal .journal-menu-sheet,.settings-overlay{backdrop-filter:blur(12px);background:color-mix(in srgb,var(--paper) 96%,transparent)}
+.journal a,.journal button{touch-action:manipulation}.journal .journal-navigation nav>a{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.journal a:focus-visible,.journal button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.journal .article-card,.journal .paper-card,.journal .avatar-menu-trigger{transition:border-color .18s,box-shadow .18s,background-color .18s}
+.journal .article-card:hover{box-shadow:0 8px 24px #17243b0a}.scene-feedback{z-index:10}
+@media(max-width:760px){.journal .journal-ambience .sketch-edges{height:150px!important;opacity:.9}.sketch-edges .sketch-canopy{height:100dvh}.scene-dog-companion{width:154px;left:6px;bottom:6px}.integrated-dog .art-dog,.integrated-dog .mwpet-dog,.integrated-dog .mwpet-dog svg{width:150px}.integrated-dog.mwpet{width:154px}.integrated-dog .mwpet-bubble{width:150px;font-size:12px}.integrated-dog .mwpet-panel{gap:2px;padding:3px}.integrated-dog .mwpet-panel button{padding:4px;min-width:44px}.journal .journal-navigation nav{flex-wrap:wrap}.journal .journal-navigation{gap:10px}.journal .journal-ambience .viewport-cycle{width:88vw;opacity:.43}}
+@media(prefers-reduced-motion:reduce){.sketch-blossoms,.integrated-dog .dog-breath{animation:none!important}.journal .article-card,.journal .paper-card,.journal .avatar-menu-trigger{transition:none}}
+.journal[data-scene-paused=true] .sketch-blossoms{animation-play-state:paused!important}
+/* Companion controls are explicit, compact and remain in the bottom margin. */
+.scene-dog-companion .integrated-dog{position:relative;gap:0}
+.scene-dog-companion .mwpet-bubble,.scene-dog-companion .dog-response{position:absolute;bottom:100%;left:0;margin:0;max-width:176px;z-index:2}
+.scene-dog-companion .mwpet-panel{position:absolute;bottom:100%;left:0;z-index:3}
+.scene-dog-companion[data-actions=false] .mwpet-panel,.scene-dog-companion[data-actions=false] .mwpet-bubble{display:none}
+.scene-dog-companion[data-actions=true] .mwpet-bubble{bottom:calc(100% + 58px)}
+.scene-dog-companion .mwpet-dog{line-height:0}.scene-dog-companion .dog-controls{margin-top:0}
+@media(max-width:760px){.scene-dog-companion .mwpet-panel{bottom:80%}.scene-dog-companion[data-actions=true] .mwpet-bubble{bottom:calc(100% + 34px)}}
+.journal .ambience-petal,.journal .ambience-right .ambience-petal{background:linear-gradient(135deg,#eaa9c0bb,#f7d3e299)}
+.experience-stage .viewport-cycle{min-height:220px}.cosmic-intro .sketch-edges{position:absolute;inset:0;overflow:hidden}
+.journal[data-scene-paused=true] *{animation-play-state:paused!important}
+.sun-cycle:not(.viewport-cycle):not([data-showcase=true]) .cycle-hole *,.sun-cycle[data-phase=day] .cycle-hole *{animation:none!important}
+.cycle-hole .art-hole{width:100%;height:100%;display:block}.cycle-hole .hole-flow{animation:integrated-hole-flow var(--d,20s) linear infinite}.cycle-hole .hole-lens-top{animation:integrated-hole-lens 9s ease-in-out infinite}
+@keyframes integrated-hole-flow{to{stroke-dashoffset:-1200}}@keyframes integrated-hole-lens{50%{opacity:.65}}
+.journal .journal-header button,.journal .journal-header select,.journal .journal-header summary,.journal .journal-navigation nav>a{min-height:44px;min-width:44px}
+/* Mobile flowers sit in the existing gap below navigation, rather than behind its opaque surface. */
+@media(max-width:760px){.journal .journal-ambience .sketch-edges{height:240px!important}.journal .journal-ambience .sketch-edges .sketch-canopy{top:80px}}
+/* Only the sky artwork faces left toward the sun. The left-edge companion
+   already faces inward; never mirror its text, controls or speech bubbles. */
+.cycle-dog .dog-facing-sun{transform:scaleX(-1);transform-origin:50% 50%}
+/* Desktop uses only the existing outer gutter. Narrow screens open a compact,
+   explicit panel; closing it does not change the saved on/off preference. */
+.journal .scene-dog-companion{position:fixed;left:8px;bottom:20px;inset-inline-end:auto;z-index:80;width:clamp(64px,calc((100vw - 1240px)/2 - 16px),184px);max-width:none;margin:0;padding:0;background:none;border:0;color:var(--ink)}
+.scene-dog-companion .companion-panel{width:100%;box-sizing:border-box}
+.scene-dog-companion .integrated-dog{display:flex;flex-direction:column;width:100%;gap:8px;align-items:center}
+.scene-dog-companion .mwpet-bubble,.scene-dog-companion .dog-response,.scene-dog-companion .mwpet-panel{position:static;inset:auto;width:100%;max-width:176px;margin:0;box-sizing:border-box}
+.scene-dog-companion .mwpet-bubble{order:0;font-size:12px;padding:7px 8px;overflow-wrap:anywhere}
+.scene-dog-companion .mwpet-dog{order:1;width:100%}
+.scene-dog-companion .mwpet-dog svg{display:block;width:100%;height:auto}
+.scene-dog-companion .mwpet-panel{order:2;flex-wrap:wrap;justify-content:center;padding:4px;gap:4px}
+.scene-dog-companion .mwpet-panel button{flex:1 1 44px;min-width:44px;padding:6px 4px}
+.scene-dog-companion .dog-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center}
+.scene-dog-companion .dog-controls button{flex:1 1 60px;font-size:12px;padding:6px;overflow-wrap:anywhere}
+.scene-dog-companion .dog-response{font-size:12px;padding:7px;background:var(--paper);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.scene-dog-companion[data-narrow=true]{left:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:44px}
+.scene-dog-companion[data-narrow=true][data-expanded=true]{width:min(248px,calc(100vw - 132px - env(safe-area-inset-right,0px)))}
+.scene-dog-companion .pet-launcher,.scene-dog-companion .pet-panel-heading button{min-height:44px;min-width:44px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;font-size:12px;padding:6px}
+.scene-dog-companion[data-expanded=true] .pet-launcher{display:none}
+.scene-dog-companion[data-narrow=true] .companion-panel{padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 8px 28px #0003;max-height:calc(100dvh - 40px);overflow:auto}
+.pet-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px;font-size:12px}
+.scene-dog-companion[data-narrow=true] .mwpet-dog{width:112px}
+.scene-dog-companion[data-narrow=true] .mwpet-bubble{width:fit-content;max-width:176px;align-self:center}
+.scene-dog-companion[data-narrow=true] .mwpet-panel{max-width:100%}
+.scene-dog-companion[data-narrow=true] .mwpet-panel{flex-wrap:nowrap;flex-direction:row}
+@media(min-width:761px){.scene-dog-companion[data-narrow=true][data-expanded=true]{width:272px}.scene-dog-companion[data-narrow=true] .mwpet-dog{width:176px}}
+/* Keep the hole visible, with small text backplates rather than one opaque hero. */
+@media(max-width:760px){
+ .journal.dark .hero-copy{background:none;box-shadow:none;isolation:auto}
+ .journal .journal-ambience .viewport-cycle{width:96vw;opacity:.9}
+ .journal.dark .hero-copy .hero-note{margin-top:clamp(80px,calc(50dvh - 310px),220px)}
+ .journal.dark .hero-copy :is(.eyebrow,h1,.intro,.hero-footnote){text-shadow:0 1px 4px #0b1427,0 0 10px #0b1427}
+ .journal.dark .hero-copy .hero-footnote{color:#d4dcea;background:#0b1427bb;border-radius:6px;padding:4px}
+ .journal.is-reading .viewport-cycle{opacity:.16!important;filter:brightness(.65) saturate(.65)}
+ .journal.is-reading .viewport-cycle :is(.hole-flow,.hole-lens-top,.accretion-meteor){display:none}
+ .journal.is-reading .stellar-sky i:nth-child(n+7){display:none}
+ .journal.is-reading :is(.ambience-streak,.galactic-haze){display:none}
+ .journal.dark.is-reading .journal-ambience{opacity:1}
+ .journal.dark .reading-page{background:transparent;margin-top:12px;padding:16px 20px;--paper:#0b1427;--ink:#edf0f7;--muted:#bdc8dc;--accent:#e9bf7b;--line:#40516d;--surface:#15223b;--soft:#1b2b46;color:var(--ink)}
+ .journal.dark .reading-header{display:grid;gap:6px;margin:12px 0 36px;padding-bottom:130px;border-bottom:0}
+ .journal.dark .reading-header :is(p,h1,.tags){margin:0}
+ .journal.dark .reading-header h1{font-size:26px;line-height:1.4;text-wrap:balance}
+ .journal.dark .reading-prose{background:#0b1427d9;box-shadow:0 0 0 10px #0b1427d9;border-radius:8px;text-shadow:none}
+ .journal.dark .reading-index,.journal.dark .comment-section{background:#0b1427d9;box-shadow:0 0 0 8px #0b1427d9;border-radius:4px}
+ .journal.dark .reading-header :is(h1,p,.tags){text-shadow:0 1px 4px #0b1427,0 0 10px #0b1427}
+}
+

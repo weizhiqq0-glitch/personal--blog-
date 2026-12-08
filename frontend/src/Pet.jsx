@@ -1,13 +1,23 @@
 import {useEffect,useRef,useState} from 'react';
-import {useScene} from './scene-context';import {DogArt} from './SunCycle';import {useWeather} from './weather-session';
+import {useScene} from './scene-context';
+import {useWeather} from './weather-session';
+import {createDog} from './scene-art/dog-runtime';
+import './scene-art/dog.css';
 export function Pet({hidden,deferred=false}){
- const scene=useScene(),weather=useWeather(),[enabled,setEnabled]=useState(()=>localStorage.getItem('mowu-pet')==='on'),[started,setStarted]=useState(false),[text,setText]=useState(''),[awake,setAwake]=useState(false),[actions,setActions]=useState(false);const timeout=useRef(null);
- useEffect(()=>{if(!enabled||hidden||deferred||!scene.visible)return;const id=setTimeout(()=>setStarted(true),300);return()=>clearTimeout(id);},[enabled,hidden,deferred,scene.visible]);
- useEffect(()=>{if(!enabled||hidden||deferred||!scene.visible||scene.dark||scene.reduce)return;const id=setInterval(()=>{setText('太阳慢慢走，小站陪你把今天写完。');clearTimeout(timeout.current);timeout.current=setTimeout(()=>setText(''),5000);},300000);return()=>clearInterval(id);},[enabled,hidden,deferred,scene.visible,scene.dark,scene.reduce]);
- useEffect(()=>()=>clearTimeout(timeout.current),[]);
- function respond(message){setAwake(true);setText(message);clearTimeout(timeout.current);timeout.current=setTimeout(()=>{setText('');setAwake(false);},4500);}
- function toggle(){setEnabled(v=>{localStorage.setItem('mowu-pet',v?'off':'on');return !v;});setStarted(false);setActions(false);setText('');setAwake(false);clearTimeout(timeout.current);}
+ const scene=useScene(),weather=useWeather(),[actions,setActions]=useState(false),[enabled,setEnabled]=useState(()=>localStorage.getItem('mowu-pet')==='on');
+ const [narrow,setNarrow]=useState(()=>matchMedia('(max-width:1663px)').matches),[expanded,setExpanded]=useState(false),launcher=useRef(null),close=useRef(null);
+ const root=useRef(null),controller=useRef(null),[text,setText]=useState(''),timeout=useRef(null);
+ const active=enabled&&(!narrow||expanded)&&!hidden&&!deferred&&scene.visible;
+ useEffect(()=>{const media=matchMedia('(max-width:1663px)'),change=()=>{setNarrow(media.matches);setExpanded(false);setActions(false);};media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
+ useEffect(()=>{if(narrow&&expanded)close.current?.focus();},[narrow,expanded]);
+ useEffect(()=>{if(!active||!root.current)return;const dog=createDog(root.current,{night:scene.dark,reduce:scene.reduce||scene.low,onGreet:()=>{setActions(true);}});controller.current=dog;return()=>{dog.destroy();controller.current=null;};},[active,scene.dark,scene.reduce,scene.low]);
+ useEffect(()=>{if(!active){clearTimeout(timeout.current);}return()=>clearTimeout(timeout.current);},[active]);
+ function respond(){setText(weather?weather.description+' · '+weather.temperature+'°C（已授权天气）':'');clearTimeout(timeout.current);timeout.current=setTimeout(()=>setText(''),4500);if(scene.dark)controller.current?.wakeUp();}
+ function toggle(){setEnabled(v=>{localStorage.setItem('mowu-pet',v?'off':'on');return !v;});setText('');}
+ function dismiss(){setExpanded(false);setActions(false);setText('');queueMicrotask(()=>launcher.current?.focus());}
  if(hidden||deferred)return null;
- return <aside className="scene-dog-companion" aria-label="哮天犬伙伴">{enabled&&started&&scene.visible&&<>{text&&<p role="status" className="dog-response">{text}</p>}<button className="dog-main-button" aria-label={scene.dark?'轻唤沉睡的哮天犬':'与哮天犬互动'} onClick={()=>respond(scene.dark?'我在守着星空，等太阳种子醒来。':weather?weather.description+' · '+weather.temperature+'°C，天气是你刚刚授权查询的。':'今天天气还没有查询，我们先聊聊这篇文章。')}><DogArt white={scene.dark} sleeping={scene.dark&&!awake}/></button>{actions&&<div className="dog-actions"><button onClick={()=>respond('收到你的摸摸，耳朵轻轻动一下。')}>摸摸头</button><button onClick={()=>respond('谢谢投喂，尾巴摇一摇。')}>投喂</button><button onClick={()=>respond('我陪你看一会儿太阳。')}>逗犬</button><button onClick={()=>respond('今日心情：适合把灵感写下来。')}>今日心情</button><a href="#/search">站内搜索</a><button onClick={()=>{setAwake(false);setText('');setActions(false);}}>继续休息</button></div>}</>}
- <div className="dog-controls"><button aria-pressed={enabled} onClick={toggle}>{enabled?'收起伙伴':'唤醒哮天犬'}</button>{enabled&&<button aria-expanded={actions} onClick={()=>setActions(v=>!v)}>互动</button>}</div></aside>;
+ return <aside className={'scene-dog-companion'+(scene.dark?' night':'')} data-actions={actions} data-narrow={narrow} data-expanded={expanded} aria-label="哮天犬伙伴" onKeyDown={e=>{if(narrow&&expanded&&e.key==='Escape'){e.stopPropagation();dismiss();}}}>
+ {narrow&&<button ref={launcher} className="pet-launcher" aria-label="展开哮天犬伙伴" aria-expanded={expanded} aria-controls="companion-panel" onClick={()=>setExpanded(true)}>伙伴</button>}
+ {(!narrow||expanded)&&<div id="companion-panel" className="companion-panel">{narrow&&<div className="pet-panel-heading"><span>哮天犬伙伴</span><button ref={close} aria-label="关闭伙伴面板" onClick={dismiss}>关闭</button></div>}{active&&<>{text&&<p role="status" className="dog-response">{text}</p>}<div ref={root} className="integrated-dog"/></>}<div className="dog-controls"><button aria-pressed={enabled} onClick={toggle}>{enabled?'收起伙伴':'唤醒哮天犬'}</button>{enabled&&<button aria-expanded={actions} onClick={()=>{setActions(v=>!v);respond();}}>互动</button>}</div></div>}</aside>;
 }
+

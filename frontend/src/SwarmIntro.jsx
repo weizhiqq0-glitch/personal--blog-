@@ -57,6 +57,6 @@ export function SwarmIntro({ onReveal, onDone }) {
 
   return <div ref={root} className={'swarm-intro cosmic-intro' + (exiting ? ' swarm-intro--exit' : '')} role="dialog" aria-modal="true" aria-label="小站开场动画">
 <div className="swarm-intro__top"><span className="swarm-intro__brand">✦ MOWU / 星间手记</span><button type="button" onClick={onDone}>跳过动画 ↗</button></div>
-<div className="cosmic-intro-sky" aria-hidden="true"><StellarSky/><SakuraEdges/></div><div className="cosmic-intro-core" aria-hidden="true"><SunCycle compact/><div className="cosmic-intro-star"><BlinkStar/></div></div>
+<div className="cosmic-intro-sky" aria-hidden="true"><StellarSky/><SakuraEdges/></div><div className="cosmic-intro-core" aria-hidden="true"><SunCycle compact showcase/><div className="cosmic-intro-star"><BlinkStar/></div></div>
 <div className="swarm-intro__progress"><span /></div></div>;
 }
